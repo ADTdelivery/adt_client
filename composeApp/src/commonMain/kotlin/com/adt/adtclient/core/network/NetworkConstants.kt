@@ -1,0 +1,24 @@
+package com.adt.adtclient.core.network
+
+object NetworkConstants {
+    // DEV environment base URL
+    const val BASE_URL_DEV = "http://10.0.2.2:8070/"
+    // RELEASE environment base URL
+    const val BASE_URL_RELEASE = "https://api.mototaxis.com/"
+
+    // Default base URL (switch based on build)
+    const val BASE_URL = BASE_URL_DEV
+
+    // Endpoints
+    const val LOGIN = "v1/auth/login"
+    const val APP_VERSION = "v1/app/version"
+    const val LOANS = "v1/loans"
+    const val DOCUMENTS = "v1/documents"
+    const val NOTIFICATIONS = "v1/notifications"
+    const val PROMOTIONS = "v1/promotions"
+    const val LOGOUT = "v1/auth/logout"
+
+    // Timeouts
+    const val CONNECT_TIMEOUT_MS = 30_000L
+    const val READ_TIMEOUT_MS = 30_000L
+}

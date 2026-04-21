@@ -1,0 +1,451 @@
+package com.adt.adtclient.feature.loan.presentation.home
+
+import adtclient.composeapp.generated.resources.Res
+import adtclient.composeapp.generated.resources.deluxe
+import adtclient.composeapp.generated.resources.down_arrow
+import adtclient.composeapp.generated.resources.up_arrow
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.adt.adtclient.core.platform.PlatformActions
+import com.adt.adtclient.core.ui.UiState
+import com.adt.adtclient.core.ui.components.AppHeader
+import com.adt.adtclient.core.ui.components.ErrorFullScreen
+import com.adt.adtclient.core.ui.components.LoadingOverlay
+import com.adt.adtclient.core.ui.theme.Brand400
+import com.adt.adtclient.core.ui.theme.Brand900
+import com.adt.adtclient.core.ui.theme.NeutralBlack
+import com.adt.adtclient.core.ui.theme.NeutralWhite
+import com.adt.adtclient.core.ui.theme.PurpleDark
+import com.adt.adtclient.core.ui.theme.PurpleDark900
+import com.adt.adtclient.domain.model.Customer
+import com.adt.adtclient.domain.model.Installment
+import com.adt.adtclient.domain.model.InstallmentStatus
+import com.adt.adtclient.domain.model.LateFeeStatus
+import com.adt.adtclient.domain.model.Loan
+import com.adt.adtclient.domain.model.MaritalStatus
+import com.adt.adtclient.domain.model.isFullyPaid
+import com.adt.adtclient.feature.loan.presentation.components.InstallmentTable
+import com.adt.adtclient.feature.loan.presentation.components.LoanProgressBar
+import com.adt.adtclient.feature.loan.presentation.components.formatAmount
+import com.adt.adtclient.feature.loan.presentation.payment.PaymentBottomSheet
+import com.adt.adtclient.feature.loan.presentation.support.SupportBottomSheet
+import kotlinx.coroutines.flow.collectLatest
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+
+@Composable
+fun LoanScreen(
+    viewModel: LoanViewModel,
+    platformActions: PlatformActions,
+    customerName: String,
+    onNavigateToLogin: () -> Unit,
+    onNavigateToNotifications: () -> Unit,
+    onNavigateToProfile: () -> Unit,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Token expired → navigate to login
+    LaunchedEffect(Unit) {
+        viewModel.navigateToLogin.collectLatest {
+            onNavigateToLogin()
+        }
+    }
+
+    when (val state = uiState) {
+        is UiState.Loading -> {
+            LoadingOverlay(isVisible = true, message = "CARGANDO PRÉSTAMO")
+        }
+
+        is UiState.Error -> {
+            ErrorFullScreen(
+                title = "Error al cargar",
+                message = state.message,
+                onRetry = { viewModel.loadLoan() }
+            )
+        }
+
+        is UiState.Success -> {
+            LoanContent(
+                loan = state.data,
+                platformActions = platformActions,
+                customerName = customerName,
+                onNavigateToNotifications = onNavigateToNotifications,
+                onNavigateToProfile = onNavigateToProfile,
+                onRetry = { viewModel.loadLoan() }
+            )
+        }
+
+        is UiState.Idle -> { /* Should not happen */
+        }
+    }
+}
+
+@Composable
+private fun LoanContent(
+    loan: Loan,
+    platformActions: PlatformActions,
+    customerName: String,
+    onNavigateToNotifications: () -> Unit,
+    onNavigateToProfile: () -> Unit,
+    onRetry: () -> Unit
+) {
+    val scrollState = rememberScrollState()
+    var showPaymentSheet by remember { mutableStateOf(false) }
+    var showSupportSheet by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(NeutralWhite)
+    ) {
+        // Scrollable content
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(scrollState)
+        ) {
+
+
+            // ── MOTO CARD ──
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            colors = listOf(
+                                PurpleDark,
+                                PurpleDark900
+                            )
+                        )
+                    )
+                    .padding(0.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+
+                    AppHeader(
+                        customerName = customerName,
+                        onNotificationsClick = onNavigateToNotifications,
+                        onProfileClick = onNavigateToProfile
+                    )
+
+                    Image(
+                        painter = painterResource(Res.drawable.deluxe),
+                        contentDescription = "Moto",
+                        modifier = Modifier.size(120.dp)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "${loan.currency} ${formatAmount(loan.totalDebt)}",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = NeutralWhite
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = NeutralBlack.copy(alpha = 0.15f)
+                        ),
+                        shape = RoundedCornerShape(36.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            BalanceCard(
+                                icon = Res.drawable.up_arrow,
+                                title = "Pagado",
+                                amount = "${loan.currency} ${formatAmount(loan.paidAmount)}"
+                            )
+                            Spacer(Modifier.width(48.dp))
+                            Box(
+                                modifier = Modifier.height(35.dp).width(1.dp)
+                                    .background(NeutralWhite.copy(alpha = 0.15f))
+                            )
+                            Spacer(Modifier.width(48.dp))
+                            BalanceCard(
+                                icon = Res.drawable.down_arrow,
+                                title = "Pendiente",
+                                amount = "${loan.currency} ${formatAmount(loan.pendingAmount)}"
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                    }
+
+                    Spacer(Modifier.height(24.dp))
+                }
+            }
+
+            // ── METRIC CARDS (Pendiente | Pagado) ──
+//            Row(
+//                modifier = Modifier
+//                    .fillMaxWidth()
+//                    .padding(horizontal = 16.dp),
+//                horizontalArrangement = Arrangement.spacedBy(12.dp)
+//            ) {
+//                LoanMetricCard(
+//                    label = "PENDIENTE",
+//                    amount = "${loan.currency} ${formatAmount(loan.pendingAmount)}",
+//                    color = ErrorDark,
+//                    modifier = Modifier.weight(1f)
+//                )
+//                LoanMetricCard(
+//                    label = "PAGADO",
+//                    amount = "${loan.currency} ${formatAmount(loan.paidAmount)}",
+//                    color = SuccessDark,
+//                    modifier = Modifier.weight(1f)
+//                )
+//            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+
+            // ── PROGRESS BAR ──
+            LoanProgressBar(
+                percentage = loan.paidPercentage,
+                paidAmount = loan.paidAmount,
+                totalDebt = loan.totalDebt,
+                currency = loan.currency,
+                isFullyPaid = loan.isFullyPaid,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+
+            // ── STICKY BOTTOM BUTTONS ──
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(NeutralWhite)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                // Hide "Pagar Cuota" if fully paid
+                if (!loan.isFullyPaid) {
+                    Button(
+                        onClick = { showPaymentSheet = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Brand400
+                        )
+                    ) {
+                        Text(
+                            text = "Cuenta Autorizada",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+                OutlinedButton(
+                    onClick = { showSupportSheet = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = "Atención al cliente",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = PurpleDark
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // ── INSTALLMENT TABLE ──
+            Text(
+                text = "Cuotas",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Brand900,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            InstallmentTable(
+                installments = loan.installments,
+                currency = loan.currency,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+
+    }
+
+    // Payment Bottom Sheet
+    if (showPaymentSheet) {
+        PaymentBottomSheet(
+            accounts = loan.paymentAccounts,
+            platformActions = platformActions,
+            onDismiss = { showPaymentSheet = false }
+        )
+    }
+
+    // Support Bottom Sheet
+    if (showSupportSheet) {
+        SupportBottomSheet(
+            contacts = loan.contacts,
+            platformActions = platformActions,
+            onDismiss = { showSupportSheet = false }
+        )
+    }
+}
+
+@Composable
+private fun BalanceCard(icon: DrawableResource, title: String, amount: String) {
+
+    Row {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(PurpleDark.copy(0.4f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(icon),
+                contentDescription = "Notifications",
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
+        Spacer(Modifier.width(8.dp))
+
+        Column {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Light,
+                color = NeutralWhite.copy(alpha = 0.65f)
+            )
+            Text(
+                text = amount,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = NeutralWhite
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewLoanContent() {
+    LoanContent(
+        loan = Loan(
+            id = "L001",
+            referenceNo = "CC00001",
+            state = "en_curso",
+            customer = Customer("C1", "Juan Pérez", "999", "Av 1", "PE", MaritalStatus.SINGLE),
+            totalDebt = 15000.0,
+            paidAmount = 6000.0,
+            pendingAmount = 9000.0,
+            paidPercentage = 40.0,
+            currency = "PEN",
+            installments = listOf(
+                Installment(
+                    1,
+                    "Cuota 1",
+                    "2025-01-15",
+                    1000.0,
+                    InstallmentStatus.PAID,
+                    "2025-01-14",
+                    0.0,
+                    LateFeeStatus.NONE
+                ),
+                Installment(
+                    2,
+                    "Cuota 2",
+                    "2025-02-15",
+                    1000.0,
+                    InstallmentStatus.OVERDUE,
+                    null,
+                    50.0,
+                    LateFeeStatus.PENDING
+                ),
+                Installment(
+                    3,
+                    "Cuota 3",
+                    "2025-03-15",
+                    1000.0,
+                    InstallmentStatus.PENDING,
+                    null,
+                    0.0,
+                    LateFeeStatus.NONE
+                )
+            ),
+            paymentAccounts = emptyList(),
+            contacts = emptyList()
+        ),
+        platformActions = object : PlatformActions {
+            override fun copyToClipboard(text: String, label: String) {
+                TODO("Not yet implemented")
+            }
+
+            override fun openDialer(phone: String) {
+                TODO("Not yet implemented")
+            }
+
+            override fun openWhatsApp(phone: String, onNotInstalled: () -> Unit) {
+                TODO("Not yet implemented")
+            }
+
+            override fun downloadFile(url: String, fileName: String?) {
+                TODO("Not yet implemented")
+            }
+
+            override fun showToast(message: String) {
+                TODO("Not yet implemented")
+            }
+
+        },
+        customerName = "Juan Pérez",
+        onNavigateToNotifications = {},
+        onNavigateToProfile = {},
+        onRetry = {}
+    )
+}

@@ -1,0 +1,63 @@
+package com.adt.adtclient.core.platform
+
+import android.app.DownloadManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
+import android.widget.Toast
+
+class AndroidPlatformActions(
+    private val context: Context
+) : PlatformActions {
+
+    override fun copyToClipboard(text: String, label: String) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+    }
+
+    override fun openDialer(phone: String) {
+        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+    }
+
+    override fun openWhatsApp(phone: String, onNotInstalled: () -> Unit) {
+        val clean = phone.replace("+", "").replace(" ", "")
+        val waPackage = "com.whatsapp"
+        try {
+            context.packageManager.getPackageInfo(waPackage, 0)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                data = Uri.parse("https://wa.me/$clean")
+                setPackage(waPackage)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            onNotInstalled()
+        }
+    }
+
+    override fun downloadFile(url: String, fileName: String?) {
+        try {
+            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val uri = Uri.parse(url)
+            val request = DownloadManager.Request(uri)
+                .setAllowedOverMetered(true)
+                .setAllowedOverRoaming(true)
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName ?: uri.lastPathSegment ?: "downloaded_file")
+
+            dm.enqueue(request)
+            showToast("Descarga iniciada")
+        } catch (_: Exception) {
+            showToast("No se pudo iniciar la descarga")
+        }
+    }
+
+    override fun showToast(message: String) {
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    }
+}

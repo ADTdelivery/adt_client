@@ -1,0 +1,21 @@
+package com.adt.adtclient.core.network
+
+class ApiException(
+    val code: String,
+    override val message: String
+) : Exception(message)
+
+object ApiErrorCodes {
+    const val TOKEN_EXPIRED = "TOKEN_EXPIRED"
+    const val TOKEN_INVALID = "TOKEN_INVALID"
+    const val TOKEN_MISSING = "TOKEN_MISSING"
+    const val PLATE_NOT_FOUND = "PLATE_NOT_FOUND"
+    const val PLATE_INVALID_FORMAT = "PLATE_INVALID_FORMAT"
+    const val VALIDATION_ERROR = "VALIDATION_ERROR"
+    const val SESSION_ALREADY_CLOSED = "SESSION_ALREADY_CLOSED"
+    const val RATE_LIMIT_EXCEEDED = "RATE_LIMIT_EXCEEDED"
+    const val INTERNAL_ERROR = "INTERNAL_ERROR"
+    const val SERVICE_UNAVAILABLE = "SERVICE_UNAVAILABLE"
+    const val FORBIDDEN = "FORBIDDEN"
+    const val BAD_REQUEST = "BAD_REQUEST"
+}
