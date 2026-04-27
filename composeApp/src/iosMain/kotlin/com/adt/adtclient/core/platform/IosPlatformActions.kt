@@ -1,8 +1,11 @@
 package com.adt.adtclient.core.platform
 
-import platform.Foundation.NSString
 import platform.Foundation.NSURL
+import platform.Foundation.NSTimer
 import platform.UIKit.UIApplication
+import platform.UIKit.UIAlertController
+import platform.UIKit.UIAlertControllerStyleAlert
+import platform.UIKit.UIViewController
 import platform.UIKit.UIPasteboard
 
 class IosPlatformActions : PlatformActions {
@@ -24,6 +27,38 @@ class IosPlatformActions : PlatformActions {
             UIApplication.sharedApplication.openURL(url)
         } else {
             onNotInstalled()
+        }
+    }
+
+    override fun pickImage(onResult: (String?) -> Unit) {
+        // TODO: implement with UIImagePickerController via platform-specific bridge. For now simulate
+        onResult(null)
+    }
+
+    override fun takePhoto(onResult: (String?) -> Unit) {
+        // TODO: implement with UIImagePickerController camera capture. For now simulate
+        onResult(null)
+    }
+
+    override fun downloadFile(url: String, fileName: String?) {
+        val nsUrl = NSURL.URLWithString(url) ?: return
+        UIApplication.sharedApplication.openURL(nsUrl)
+    }
+
+    override fun showToast(message: String) {
+        try {
+            val alert = UIAlertController.alertControllerWithTitle(null, message, UIAlertControllerStyleAlert)
+            val root = UIApplication.sharedApplication.keyWindow?.rootViewController
+            val presenter: UIViewController? = root ?: UIApplication.sharedApplication.delegate?.window?.rootViewController
+
+            presenter?.presentViewController(alert, true, null)
+
+            // Dismiss after 1.5 seconds
+            NSTimer.scheduledTimerWithTimeInterval(1.5, false) { _ ->
+                alert.dismissViewControllerAnimated(true, null)
+            }
+        } catch (_: Throwable) {
+            // no-op if presentation fails
         }
     }
 }

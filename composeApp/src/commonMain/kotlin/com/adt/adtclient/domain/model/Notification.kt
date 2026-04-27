@@ -13,4 +13,4 @@ data class Notification(
 )
 
 enum class NotificationType { PAYMENT_DUE, PROMOTION, SYSTEM, INFO }
-enum class LinkType { DEEP_LINK, EXTERNAL, NONE }
+enum class LinkType { DEEP_LINK, EXTERNAL, WHATSAPP,  NONE }

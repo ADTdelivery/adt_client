@@ -170,7 +170,7 @@ private fun ContactItem(
         // Role badge + name
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = SupportHelper.roleLabel(contact.role),
+                text = contact.name,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = badgeText,

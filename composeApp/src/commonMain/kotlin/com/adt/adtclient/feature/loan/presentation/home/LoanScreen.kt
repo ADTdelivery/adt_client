@@ -65,6 +65,7 @@ import com.adt.adtclient.feature.loan.presentation.components.LoanProgressBar
 import com.adt.adtclient.feature.loan.presentation.components.formatAmount
 import com.adt.adtclient.feature.loan.presentation.payment.PaymentBottomSheet
 import com.adt.adtclient.feature.loan.presentation.support.SupportBottomSheet
+import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentScreen
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -128,6 +129,7 @@ private fun LoanContent(
     val scrollState = rememberScrollState()
     var showPaymentSheet by remember { mutableStateOf(false) }
     var showSupportSheet by remember { mutableStateOf(false) }
+    var showUploadFor by remember { mutableStateOf<Installment?>(null) }
 
     Column(
         modifier = Modifier
@@ -307,7 +309,11 @@ private fun LoanContent(
             InstallmentTable(
                 installments = loan.installments,
                 currency = loan.currency,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 16.dp),
+                onInstallmentClick = { inst ->
+                    // open upload overlay
+                    showUploadFor = inst
+                }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -331,6 +337,20 @@ private fun LoanContent(
             contacts = loan.contacts,
             platformActions = platformActions,
             onDismiss = { showSupportSheet = false }
+        )
+    }
+
+    // Upload overlay (full-screen, covers navigation bar)
+    if (showUploadFor != null) {
+        UploadDocumentScreen(
+            installment = showUploadFor!!,
+            onBack = { showUploadFor = null },
+            platformActions = platformActions,
+            onUpload = { photoPath, comment ->
+                // TODO: replace with real upload call; simulate and close
+                platformActions.showToast("Documento subido (simulado)")
+                showUploadFor = null
+            }
         )
     }
 }
@@ -431,6 +451,14 @@ private fun PreviewLoanContent() {
             }
 
             override fun openWhatsApp(phone: String, onNotInstalled: () -> Unit) {
+                TODO("Not yet implemented")
+            }
+
+            override fun pickImage(onResult: (String?) -> Unit) {
+                TODO("Not yet implemented")
+            }
+
+            override fun takePhoto(onResult: (String?) -> Unit) {
                 TODO("Not yet implemented")
             }
 

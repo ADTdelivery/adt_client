@@ -62,6 +62,18 @@ class PromotionsViewModel(
             when (promo.linkType) {
                 LinkType.DEEP_LINK -> promo.deepLink?.let { _navigateDeepLink.emit(it) }
                 LinkType.EXTERNAL -> promo.externalUrl?.let { _openWebView.emit(it) }
+                LinkType.WHATSAPP -> {
+                    // try externalUrl first, then deepLink as phone number
+                    val raw = promo.externalUrl?.takeIf { it.isNotBlank() } ?: promo.deepLink
+                    raw?.let { phoneOrUrl ->
+                        val waUrl = if (phoneOrUrl.startsWith("http")) phoneOrUrl
+                        else {
+                            val clean = phoneOrUrl.replace("+", "").replace(" ", "").replace("-", "")
+                            "https://wa.me/$clean"
+                        }
+                        _openWebView.emit(waUrl)
+                    }
+                }
                 LinkType.NONE -> { /* informational only */ }
             }
         }

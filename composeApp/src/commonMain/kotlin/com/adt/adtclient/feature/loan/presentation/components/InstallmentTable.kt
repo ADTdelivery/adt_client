@@ -14,19 +14,22 @@ import com.adt.adtclient.domain.model.Installment
 fun InstallmentTable(
     installments: List<Installment>,
     currency: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onInstallmentClick: (Installment) -> Unit = {}
 ) {
     Column(
         modifier = modifier.fillMaxWidth()
     ) {
         installments.forEachIndexed { index, installment ->
             InstallmentCard(
-                installment = installment,
-                index = index,
-                currency = currency,
-                isLast = index == installments.lastIndex
-            )
+                installment,
+                index,
+                currency,
+                index == installments.lastIndex,
+                Modifier
+            ) {
+                onInstallmentClick(installment)
+            }
         }
     }
 }
-

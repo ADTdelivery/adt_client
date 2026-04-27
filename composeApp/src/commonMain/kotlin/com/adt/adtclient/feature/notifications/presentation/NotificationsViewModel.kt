@@ -84,12 +84,23 @@ class NotificationsViewModel(
         }
     }
 
-    fun onNotificationClicked(notificationId: String, linkType: LinkType, deepLink: String?) {
+    fun onNotificationClicked(notificationId: String, linkType: LinkType, deepLink: String?, externalUrl: String? = null) {
         markAsRead(notificationId)
         viewModelScope.launch {
             when (linkType) {
                 LinkType.DEEP_LINK -> deepLink?.let { _navigateDeepLink.emit(it) }
                 LinkType.EXTERNAL -> { /* TODO: open internal webview */ }
+                LinkType.WHATSAPP -> {
+                    val raw = deepLink?.takeIf { it.isNotBlank() } ?: externalUrl
+                    raw?.let { phoneOrUrl ->
+                        val waUrl = if (phoneOrUrl.startsWith("http")) phoneOrUrl
+                        else {
+                            val clean = phoneOrUrl.replace("+", "").replace(" ", "").replace("-", "")
+                            "https://wa.me/$clean"
+                        }
+                        _navigateDeepLink.emit(waUrl)
+                    }
+                }
                 LinkType.NONE -> { /* only mark as read */ }
             }
         }

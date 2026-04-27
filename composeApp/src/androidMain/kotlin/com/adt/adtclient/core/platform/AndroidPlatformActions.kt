@@ -1,5 +1,6 @@
 package com.adt.adtclient.core.platform
 
+import android.app.Activity
 import android.app.DownloadManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -37,6 +38,36 @@ class AndroidPlatformActions(
             context.startActivity(intent)
         } catch (_: Exception) {
             onNotInstalled()
+        }
+    }
+
+    override fun pickImage(onResult: (String?) -> Unit) {
+        try {
+            PickerProxyActivity.pendingCallback = onResult
+            val intent = Intent(context, PickerProxyActivity::class.java).apply {
+                putExtra(PickerProxyActivity.EXTRA_MODE, PickerProxyActivity.MODE_PICK)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            showToast("Abrir selector de imágenes...")
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            onResult(null)
+            showToast("No se pudo abrir la galería: ${e.message}")
+        }
+    }
+
+    override fun takePhoto(onResult: (String?) -> Unit) {
+        try {
+            PickerProxyActivity.pendingCallback = onResult
+            val intent = Intent(context, PickerProxyActivity::class.java).apply {
+                putExtra(PickerProxyActivity.EXTRA_MODE, PickerProxyActivity.MODE_TAKE)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            showToast("Abrir cámara (PickerProxyActivity)...")
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            onResult(null)
+            showToast("No se pudo abrir la cámara: ${e.message}")
         }
     }
 

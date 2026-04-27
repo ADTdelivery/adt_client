@@ -29,6 +29,9 @@ val WarningLight = Color(0xFFFFF3E0)
 val InfoDark = Color(0xFF0D47A1)
 val InfoBg = Color(0xFFE3F2FD)
 
+// WhatsApp brand green (used for CTA when LinkType == WHATSAPP)
+val WhatsAppGreen = Color(0xFF25D366)
+
 // Neutral colors
 val NeutralWhite = Color(0xFFFFFFFF)
 val NeutralBlack = Color(0xFF000000)

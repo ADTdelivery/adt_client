@@ -1,5 +1,6 @@
 package com.adt.adtclient.feature.promotions.presentation
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -39,12 +41,15 @@ import com.adt.adtclient.core.ui.UiState
 import com.adt.adtclient.core.ui.components.ErrorFullScreen
 import com.adt.adtclient.core.ui.components.LoadingOverlay
 import com.adt.adtclient.core.ui.theme.Brand200
-import com.adt.adtclient.core.ui.theme.Brand800
 import com.adt.adtclient.core.ui.theme.NeutralWhite
 import com.adt.adtclient.core.ui.theme.PurpleDark900
+import com.adt.adtclient.core.ui.theme.WhatsAppGreen
 import com.adt.adtclient.domain.model.LinkType
 import com.adt.adtclient.domain.model.Promotion
 import kotlinx.coroutines.flow.collectLatest
+import org.jetbrains.compose.resources.painterResource
+import adtclient.composeapp.generated.resources.Res
+import adtclient.composeapp.generated.resources.whatsapp
 
 @Composable
 fun PromotionsScreen(
@@ -257,15 +262,24 @@ private fun PromotionFullPage(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PurpleDark900,
+                        containerColor = if (promotion.linkType == LinkType.WHATSAPP) WhatsAppGreen else PurpleDark900,
                         contentColor = Color.White
                     )
                 ) {
+                    if (promotion.linkType == LinkType.WHATSAPP) {
+                        Image(
+                            painter = painterResource(Res.drawable.whatsapp),
+                            contentDescription = "WhatsApp",
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
                     Text(
                         text = when (promotion.linkType) {
                             LinkType.DEEP_LINK -> "Ver más"
                             LinkType.EXTERNAL -> "Ir al sitio"
                             LinkType.NONE -> ""
+                            LinkType.WHATSAPP -> "Contactar"
                         },
                         modifier = Modifier.padding(vertical = 4.dp),
                         fontWeight = FontWeight.SemiBold

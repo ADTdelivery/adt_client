@@ -2,7 +2,6 @@ package com.adt.adtclient.feature.notifications.presentation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,14 +32,12 @@ import com.adt.adtclient.core.ui.UiState
 import com.adt.adtclient.core.ui.components.ErrorFullScreen
 import com.adt.adtclient.core.ui.components.LoadingOverlay
 import com.adt.adtclient.core.ui.theme.Brand200
-import com.adt.adtclient.core.ui.theme.Brand400
 import com.adt.adtclient.core.ui.theme.Brand800
 import com.adt.adtclient.core.ui.theme.InfoBg
 import com.adt.adtclient.core.ui.theme.InfoDark
 import com.adt.adtclient.core.ui.theme.NeutralGray300
 import com.adt.adtclient.core.ui.theme.NeutralGray500
 import com.adt.adtclient.core.ui.theme.NeutralWhite
-import com.adt.adtclient.core.ui.theme.WarningDark
 import com.adt.adtclient.domain.model.Notification
 import com.adt.adtclient.domain.model.NotificationType
 import com.adt.adtclient.domain.repository.NotificationsResult

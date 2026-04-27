@@ -5,7 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,8 +34,6 @@ import androidx.compose.ui.unit.sp
 import com.adt.adtclient.core.ui.theme.ErrorDark
 import com.adt.adtclient.core.ui.theme.NeutralGray300
 import com.adt.adtclient.core.ui.theme.NeutralGray500
-import com.adt.adtclient.core.ui.theme.NeutralWhite
-import com.adt.adtclient.core.ui.theme.PurpleDark
 import com.adt.adtclient.core.ui.theme.SuccessDark
 import com.adt.adtclient.core.ui.theme.WarningDark
 import com.adt.adtclient.domain.model.Installment
@@ -53,7 +50,8 @@ fun InstallmentCard(
     index: Int,
     currency: String,
     isLast: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {}
 ) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -96,6 +94,7 @@ fun InstallmentCard(
             Row(
                 modifier = modifier
                     .fillMaxWidth()
+                    .clickable { onClick() }
                     .padding(horizontal = 4.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

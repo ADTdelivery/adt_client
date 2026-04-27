@@ -2,7 +2,7 @@ package com.adt.adtclient.core.network
 
 object NetworkConstants {
     // DEV environment base URL
-    const val BASE_URL_DEV = "http://10.0.2.2:8070/"
+    const val BASE_URL_DEV = "http://192.168.100.47:8070/"
     // RELEASE environment base URL
     const val BASE_URL_RELEASE = "https://api.mototaxis.com/"
 
