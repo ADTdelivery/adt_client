@@ -102,20 +102,15 @@ class PickerProxyActivity : Activity() {
                 take.putExtra(MediaStore.EXTRA_OUTPUT, uri)
                 take.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
-                // grant permissions to camera activity
+                // grant permissions to camera activity if any are found; do not treat an empty result as fatal
                 val resInfoList = packageManager.queryIntentActivities(take, 0)
                 showToast("Picker debug: camera handlers found=${resInfoList.size}")
-                if (resInfoList.isEmpty()) {
-                    showToast("No hay aplicación de cámara disponible")
-                    pendingCallback?.invoke(null)
-                    pendingCallback = null
-                    finish()
-                    return
-                }
                 for (ri in resInfoList) {
                     val pkgName = ri.activityInfo.packageName
                     grantUriPermission(pkgName, uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
+                // Note: on Android 11+ packageManager.queryIntentActivities may return empty due to package visibility rules.
+                // We still proceed to startActivityForResult and let startActivity fail if there is no handler.
             } else {
                 // no uri — rely on camera app returning small bitmap in extras
                 val resolve = packageManager.resolveActivity(take, 0)
@@ -175,7 +170,26 @@ class PickerProxyActivity : Activity() {
         when (requestCode) {
             REQ_PICK -> {
                 val uri = data?.data
-                pendingCallback?.invoke(uri?.toString())
+                if (uri != null) {
+                    try {
+                        // Copy the picked content into our cache to avoid permission issues with picker URIs
+                        val input = contentResolver.openInputStream(uri)
+                        if (input != null) {
+                            val file = File(cacheDir, "picked_${System.currentTimeMillis()}.jpg")
+                            file.outputStream().use { out -> input.copyTo(out) }
+                            // Return a file:// URI that the app can access later
+                            pendingCallback?.invoke(file.toURI().toString())
+                        } else {
+                            // fallback to returning original uri string
+                            pendingCallback?.invoke(uri.toString())
+                        }
+                    } catch (e: Exception) {
+                        // If we can't copy, return original uri (may fail later)
+                        pendingCallback?.invoke(uri.toString())
+                    }
+                } else {
+                    pendingCallback?.invoke(null)
+                }
                 pendingCallback = null
                 finish()
             }
@@ -197,7 +211,23 @@ class PickerProxyActivity : Activity() {
                         }
                     } else {
                         val uri = data?.data
-                        pendingCallback?.invoke(uri?.toString())
+                        if (uri != null) {
+                            try {
+                                val input = contentResolver.openInputStream(uri)
+                                if (input != null) {
+                                    val file = File(cacheDir, "picked_${System.currentTimeMillis()}.jpg")
+                                    file.outputStream().use { out -> input.copyTo(out) }
+                                    pendingCallback?.invoke(file.toURI().toString())
+                                } else {
+                                    pendingCallback?.invoke(uri.toString())
+                                }
+                            } catch (e: Exception) {
+                                // Could not copy, return original uri (may fail later)
+                                pendingCallback?.invoke(uri.toString())
+                            }
+                        } else {
+                            pendingCallback?.invoke(null)
+                        }
                     }
                 }
                 pendingCallback = null

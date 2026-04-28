@@ -9,6 +9,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Environment
 import android.widget.Toast
+import android.util.Base64
+import java.io.File
+import java.io.InputStream
 
 class AndroidPlatformActions(
     private val context: Context
@@ -90,5 +93,37 @@ class AndroidPlatformActions(
 
     override fun showToast(message: String) {
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit) {
+        try {
+            val uri = Uri.parse(pathOrUri)
+            val input: InputStream? = if (uri.scheme == "content") {
+                context.contentResolver.openInputStream(uri)
+            } else if (uri.scheme == "file") {
+                val file = File(uri.path ?: "")
+                file.inputStream()
+            } else if (uri.scheme == "http" || uri.scheme == "https") {
+                // not supported here
+                null
+            } else {
+                // assume file path
+                val file = File(pathOrUri)
+                file.inputStream()
+            }
+
+            if (input == null) {
+                onResult(null)
+                return
+            }
+
+            val bytes = input.readBytes()
+            input.close()
+            val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+            onResult(base64)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            onResult(null)
+        }
     }
 }

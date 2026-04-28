@@ -18,4 +18,7 @@ interface PlatformActions {
 
     // Show a short message to the user (Toast/Snackbar) on the current platform.
     fun showToast(message: String)
+
+    // Read a file path or content URI and return a base64-encoded content, or null on failure
+    fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit)
 }

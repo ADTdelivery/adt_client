@@ -32,7 +32,10 @@ data class Installment(
     val status: InstallmentStatus,
     val paidAt: String?,
     val lateFee: Double,
-    val lateFeeStatus: LateFeeStatus
+    val lateFeeStatus: LateFeeStatus,
+    // Optional voucher info (if backend provides a URL to a previously uploaded voucher)
+    val voucherUrl: String? = null,
+    val voucherUrlExpiresAt: String? = null
 )
 
 data class PaymentAccount(
@@ -58,4 +61,3 @@ enum class ContactRole { SUPPORT, COLLECTIONS, EMERGENCY }
 val Loan.overdueCount: Int get() = installments.count { it.status == InstallmentStatus.OVERDUE }
 val Loan.isFullyPaid: Boolean get() = paidPercentage >= 100.0
 val Loan.overdueInstallments: List<Installment> get() = installments.filter { it.status == InstallmentStatus.OVERDUE }
-

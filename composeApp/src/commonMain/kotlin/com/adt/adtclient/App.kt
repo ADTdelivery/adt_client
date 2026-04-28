@@ -1,5 +1,9 @@
 package com.adt.adtclient
 
+import adtclient.composeapp.generated.resources.Res
+import adtclient.composeapp.generated.resources.google_docs
+import adtclient.composeapp.generated.resources.limited_offer
+import adtclient.composeapp.generated.resources.money_bag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,21 +15,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.adt.adtclient.core.platform.PlatformActions
 import com.adt.adtclient.core.storage.SessionManager
 import com.adt.adtclient.core.ui.components.AppHeader
+import com.adt.adtclient.core.ui.components.ErrorFullScreen
+import com.adt.adtclient.core.ui.components.LoadingOverlay
 import com.adt.adtclient.core.ui.components.PillTab
 import com.adt.adtclient.core.ui.components.PillTabBar
 import com.adt.adtclient.core.ui.theme.MototaxiTheme
-import adtclient.composeapp.generated.resources.Res
-import adtclient.composeapp.generated.resources.google_docs
-import adtclient.composeapp.generated.resources.limited_offer
-import adtclient.composeapp.generated.resources.money_bag
 import com.adt.adtclient.feature.auth.presentation.login.LoginScreen
 import com.adt.adtclient.feature.auth.presentation.login.LoginViewModel
 import com.adt.adtclient.feature.auth.presentation.splash.SplashScreen
@@ -34,6 +36,8 @@ import com.adt.adtclient.feature.documents.presentation.DocumentsScreen
 import com.adt.adtclient.feature.documents.presentation.DocumentsViewModel
 import com.adt.adtclient.feature.loan.presentation.home.LoanScreen
 import com.adt.adtclient.feature.loan.presentation.home.LoanViewModel
+import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentScreen
+import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentViewModel
 import com.adt.adtclient.feature.notifications.presentation.NotificationsScreen
 import com.adt.adtclient.feature.notifications.presentation.NotificationsViewModel
 import com.adt.adtclient.feature.promotions.presentation.PromotionsScreen
@@ -50,6 +54,8 @@ object NavRoutes {
     const val SPLASH = "splash"
     const val LOGIN = "login"
     const val HOME = "home"
+    // upload is a standalone route; we pass the number via savedStateHandle
+    const val UPLOAD = "upload"
     const val DOCUMENTS = "documents"
     const val NOTIFICATIONS = "notifications"
     const val PROMOTIONS = "promotions"
@@ -182,8 +188,45 @@ fun App() {
                             }
                         },
                         onNavigateToNotifications = navigateToNotifications,
-                        onNavigateToProfile = navigateToProfile
+                        onNavigateToProfile = navigateToProfile,
+                        onOpenUpload = { installment ->
+                            // Pass number via savedStateHandle so Upload composable can read it; avoids Bundle.getString in common code
+                            navController.currentBackStackEntry?.savedStateHandle?.set("uploadNumber", installment.number)
+                            navController.navigate(NavRoutes.UPLOAD)
+                        },
                     )
+                }
+
+                // Upload screen — separate destination (no bottom bar)
+                composable(NavRoutes.UPLOAD) {
+                    // Read number from previousBackStackEntry.savedStateHandle
+                    val number = navController.previousBackStackEntry?.savedStateHandle?.get<Int>("uploadNumber")
+                     val loanVm = koinViewModel<LoanViewModel>()
+                     val loanState by loanVm.uiState.collectAsStateWithLifecycle()
+                     val platformActions = koinInject<PlatformActions>()
+                     val uploadVm = koinViewModel<com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentViewModel>()
+
+                     when (val s = loanState) {
+                         is com.adt.adtclient.core.ui.UiState.Success -> {
+                             val loan = s.data
+                             val inst = loan.installments.firstOrNull { it.number == number }
+                             if (inst != null) {
+                                 UploadDocumentScreen(
+                                     installment = inst,
+                                     onBack = { navController.popBackStack() },
+                                     platformActions = platformActions,
+                                     onUpload = { _, _ -> /* handled by viewModel */ },
+                                     uploadViewModel = uploadVm
+                                 )
+                             } else {
+                                 // no installment found
+                                 ErrorFullScreen(title = "Error", message = "Cuota no encontrada", onRetry = { navController.popBackStack() })
+                             }
+                         }
+                         is com.adt.adtclient.core.ui.UiState.Loading -> LoadingOverlay(isVisible = true, message = "CARGANDO...")
+                         is com.adt.adtclient.core.ui.UiState.Error -> ErrorFullScreen(title = "Error", message = s.message, onRetry = {})
+                         else -> {}
+                     }
                 }
 
                 composable(NavRoutes.DOCUMENTS) {

@@ -37,8 +37,11 @@ import com.adt.adtclient.core.ui.theme.NeutralGray500
 import com.adt.adtclient.core.ui.theme.SuccessDark
 import com.adt.adtclient.core.ui.theme.WarningDark
 import com.adt.adtclient.domain.model.Installment
-import com.adt.adtclient.domain.model.InstallmentStatus
 import kotlinx.coroutines.delay
+import com.adt.adtclient.domain.model.InstallmentStatus
+import kotlin.time.Instant
+import kotlin.time.Clock
+import androidx.compose.material3.Text as M3Text
 
 /**
  * Card-style installment item inspired by modern transaction lists.
@@ -86,6 +89,21 @@ fun InstallmentCard(
         else -> ""
     }
 
+    // Precompute voucher validity so we can guard the click action
+    val hasVoucher = !installment.voucherUrl.isNullOrBlank()
+    val voucherValid = if (!hasVoucher) false else {
+        installment.voucherUrlExpiresAt?.let { expires ->
+            try {
+                val exp = Instant.parse(expires)
+                val now = Clock.System.now()
+                val marginMs = 5 * 60 * 1000L
+                now.toEpochMilliseconds() < (exp.toEpochMilliseconds() - marginMs)
+            } catch (_: Exception) {
+                true
+            }
+        } ?: true
+    }
+
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(250)) + slideInVertically(tween(300)) { it / 3 }
@@ -94,7 +112,12 @@ fun InstallmentCard(
             Row(
                 modifier = modifier
                     .fillMaxWidth()
-                    .clickable { onClick() }
+                    .clickable {
+                        // Only allow opening upload screen when there is no valid voucher
+                        if (!voucherValid) {
+                            onClick()
+                        }
+                    }
                     .padding(horizontal = 4.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -146,6 +169,13 @@ fun InstallmentCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = ErrorDark
                         )
+                    }
+                    // Voucher indicator (precomputed above)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    if (voucherValid) {
+                        M3Text(text = "📎", fontSize = 16.sp, color = SuccessDark)
+                    } else {
+                        M3Text(text = "⤴️", fontSize = 16.sp, color = NeutralGray500)
                     }
                 }
             }

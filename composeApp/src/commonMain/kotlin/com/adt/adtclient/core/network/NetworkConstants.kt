@@ -17,6 +17,7 @@ object NetworkConstants {
     const val NOTIFICATIONS = "v1/notifications"
     const val PROMOTIONS = "v1/promotions"
     const val LOGOUT = "v1/auth/logout"
+    const val UPLOAD_VOUCHER = "v1/installments/upload_voucher"
 
     // Timeouts
     const val CONNECT_TIMEOUT_MS = 30_000L

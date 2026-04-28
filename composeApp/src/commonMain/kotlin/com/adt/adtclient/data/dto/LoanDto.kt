@@ -47,7 +47,9 @@ data class InstallmentDto(
     val status: String = "PENDING",
     val paidAt: String? = null,
     val lateFee: Double = 0.0,
-    val lateFeeStatus: String = "NONE"
+    val lateFeeStatus: String = "NONE",
+    val voucherUrl: String? = null,
+    val voucherUrlExpiresAt: String? = null
 )
 
 @Serializable
@@ -99,6 +101,8 @@ fun InstallmentDto.toDomain() = Installment(
     paidAt = paidAt,
     lateFee = lateFee,
     lateFeeStatus = try { LateFeeStatus.valueOf(lateFeeStatus) } catch (_: Exception) { LateFeeStatus.NONE }
+    ,voucherUrl = voucherUrl,
+    voucherUrlExpiresAt = voucherUrlExpiresAt
 )
 
 fun PaymentAccountDto.toDomain() = PaymentAccount(

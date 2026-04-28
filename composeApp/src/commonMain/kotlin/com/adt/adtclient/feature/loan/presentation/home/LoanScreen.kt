@@ -66,6 +66,7 @@ import com.adt.adtclient.feature.loan.presentation.components.formatAmount
 import com.adt.adtclient.feature.loan.presentation.payment.PaymentBottomSheet
 import com.adt.adtclient.feature.loan.presentation.support.SupportBottomSheet
 import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentScreen
+import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentViewModel
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -78,6 +79,7 @@ fun LoanScreen(
     onNavigateToLogin: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
+    onOpenUpload: (com.adt.adtclient.domain.model.Installment) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -108,7 +110,8 @@ fun LoanScreen(
                 customerName = customerName,
                 onNavigateToNotifications = onNavigateToNotifications,
                 onNavigateToProfile = onNavigateToProfile,
-                onRetry = { viewModel.loadLoan() }
+                onRetry = { viewModel.loadLoan() },
+                onOpenUpload = onOpenUpload
             )
         }
 
@@ -124,7 +127,8 @@ private fun LoanContent(
     customerName: String,
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onOpenUpload: (com.adt.adtclient.domain.model.Installment) -> Unit
 ) {
     val scrollState = rememberScrollState()
     var showPaymentSheet by remember { mutableStateOf(false) }
@@ -311,8 +315,8 @@ private fun LoanContent(
                 currency = loan.currency,
                 modifier = Modifier.padding(horizontal = 16.dp),
                 onInstallmentClick = { inst ->
-                    // open upload overlay
-                    showUploadFor = inst
+                    // Delegate opening upload screen to caller (so it can navigate outside bottom nav)
+                    onOpenUpload(inst)
                 }
             )
 
@@ -337,20 +341,6 @@ private fun LoanContent(
             contacts = loan.contacts,
             platformActions = platformActions,
             onDismiss = { showSupportSheet = false }
-        )
-    }
-
-    // Upload overlay (full-screen, covers navigation bar)
-    if (showUploadFor != null) {
-        UploadDocumentScreen(
-            installment = showUploadFor!!,
-            onBack = { showUploadFor = null },
-            platformActions = platformActions,
-            onUpload = { photoPath, comment ->
-                // TODO: replace with real upload call; simulate and close
-                platformActions.showToast("Documento subido (simulado)")
-                showUploadFor = null
-            }
         )
     }
 }
@@ -469,11 +459,15 @@ private fun PreviewLoanContent() {
             override fun showToast(message: String) {
                 TODO("Not yet implemented")
             }
+            override fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit) {
+                onResult("/9j/4AAQSkZJRgABAQAAAQABAAD/")
+            }
 
         },
         customerName = "Juan Pérez",
         onNavigateToNotifications = {},
         onNavigateToProfile = {},
-        onRetry = {}
+        onRetry = {},
+        onOpenUpload = {}
     )
 }

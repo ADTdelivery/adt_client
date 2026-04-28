@@ -2,6 +2,7 @@ package com.adt.adtclient.feature.loan.presentation.upload
 
 import adtclient.composeapp.generated.resources.Res
 import adtclient.composeapp.generated.resources.camera
+import adtclient.composeapp.generated.resources.frame
 import adtclient.composeapp.generated.resources.gallery
 import adtclient.composeapp.generated.resources.left_arrow
 import androidx.compose.foundation.Image
@@ -46,6 +47,8 @@ import org.jetbrains.compose.resources.painterResource
 import com.adt.adtclient.core.ui.theme.PurpleDark900
 import com.adt.adtclient.core.ui.theme.NeutralWhite
 import com.adt.adtclient.domain.model.Installment
+import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adt.adtclient.core.platform.PlatformActions
 import com.adt.adtclient.core.ui.theme.PurpleDark
 import com.adt.adtclient.domain.model.InstallmentStatus
@@ -58,6 +61,21 @@ import com.adt.adtclient.core.ui.theme.Brand400
 import com.adt.adtclient.core.ui.theme.Brand50
 import com.adt.adtclient.core.ui.theme.NeutralGray100
 import com.adt.adtclient.core.ui.theme.NeutralGray300
+import com.adt.adtclient.core.ui.components.LoadingOverlay
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.material3.AlertDialog as M3AlertDialog
+import androidx.compose.material3.Button as M3Button
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 
 /**
  * UploadDocumentScreen: full-screen overlay to upload a single photo for an installment.
@@ -72,6 +90,7 @@ fun UploadDocumentScreen(
     onBack: () -> Unit,
     platformActions: PlatformActions,
     onUpload: (photoPath: String, comment: String) -> Unit,
+    uploadViewModel: UploadDocumentViewModel? = null,
     // Hoisted optional state: if caller passes onPhotoSelected != null we use selectedPhoto as controlled state
     selectedPhoto: String? = null,
     onPhotoSelected: ((String?) -> Unit)? = null
@@ -85,11 +104,41 @@ fun UploadDocumentScreen(
         onPhotoSelected?.invoke(v)
     }
     var comment by remember { mutableStateOf("") }
+    var isUploading by remember { mutableStateOf(false) }
+    var showSuccess by remember { mutableStateOf(false) }
+    var showError by remember { mutableStateOf<Pair<Boolean, String>>(false to "") }
+
+    // If uploadViewModel provided, observe its state
+    val uploadState = uploadViewModel?.uiState?.collectAsStateWithLifecycle()
+
+    // React to state changes from uploadViewModel
+    uploadState?.value?.let { st ->
+        when (st) {
+            is com.adt.adtclient.core.ui.UiState.Loading -> {
+                isUploading = true
+            }
+
+            is com.adt.adtclient.core.ui.UiState.Success<*> -> {
+                isUploading = false
+                showSuccess = true
+            }
+
+            is com.adt.adtclient.core.ui.UiState.Error -> {
+                isUploading = false
+                showError = true to st.message
+            }
+
+            else -> { /* idle */
+            }
+        }
+    }
+
     val focusManager = LocalFocusManager.current
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .padding(top = 32.dp)
             .background(NeutralWhite)
     ) {
         // Back icon top-left
@@ -133,10 +182,13 @@ fun UploadDocumentScreen(
                 contentAlignment = Alignment.Center
             ) {
                 if (photo == null) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "Toque para seleccionar foto", color = Color.Gray)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "(Galería / Cámara)", color = Color.Gray)
+                    Column(
+                        modifier = Modifier.fillMaxWidth().height(220.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+
+                    ) {
+                        Text(text = "Selecciona una imagen", color = Color.Gray)
                     }
                 } else {
                     // show the selected image using Coil AsyncImage (works with content:// and file:// URIs)
@@ -292,9 +344,35 @@ fun UploadDocumentScreen(
                         platformActions.showToast("Necesitas seleccionar una foto antes de subir")
                         return@Button
                     }
-                    // Simulate upload
-                    scope.launch {
-                        onUpload(photo, comment)
+                    if (uploadViewModel != null) {
+                        // Use platform action to read file as base64 then call viewModel.upload
+                        isUploading = true
+                        platformActions.readFileAsBase64(photo) { base64 ->
+                            if (base64 != null) {
+                                // Trigger upload; UI will react to viewModel state observer above
+                                uploadViewModel.upload(
+                                    cuotaId = installment.number.toString(),
+                                    cuentaId = "1",
+                                    base64Image = base64
+                                )
+                            } else {
+                                isUploading = false
+                                showError = true to "No se pudo leer la imagen seleccionada"
+                            }
+                        }
+                    } else {
+                        // Fallback: call provided onUpload and assume immediate success
+                        isUploading = true
+                        scope.launch {
+                            try {
+                                onUpload(photo, comment)
+                                showSuccess = true
+                            } catch (e: Exception) {
+                                showError = true to (e.message ?: "Error al subir documento")
+                            } finally {
+                                isUploading = false
+                            }
+                        }
                     }
                 },
                 enabled = photo != null,
@@ -307,6 +385,45 @@ fun UploadDocumentScreen(
                 Text(text = "Subir documento", color = Color.White)
             }
         }
+    }
+
+    // Blocking loading overlay while uploading
+    if (isUploading) {
+        LoadingOverlay(isVisible = true, message = "Subiendo documento...")
+    }
+
+    // Success dialog: only dismiss via button which triggers onBack()
+    if (showSuccess) {
+        M3AlertDialog(
+            onDismissRequest = {}, // disable outside tap to dismiss
+            confirmButton = {
+                TextButton(onClick = {
+                    showSuccess = false
+                    // Navigate back to parent
+                    onBack()
+                }) {
+                    Text("Volver")
+                }
+            },
+            title = { Text("Éxito") },
+            text = { Text("El comprobante se subió correctamente.") },
+            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
+        )
+    }
+
+    // Error dialog (reusable if you later replace with shared component)
+    if (showError.first) {
+        val message = showError.second
+        M3AlertDialog(
+            onDismissRequest = { showError = false to "" },
+            confirmButton = {
+                TextButton(onClick = { showError = false to "" }) {
+                    Text("Cerrar")
+                }
+            },
+            title = { Text("Error") },
+            text = { Text(message) }
+        )
     }
 }
 
@@ -341,6 +458,10 @@ private fun PreviewUploadDocumentScreen() {
 
         override fun downloadFile(url: String, fileName: String?) {}
         override fun showToast(message: String) {}
+        override fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit) {
+            // Preview: return a fake base64 string
+            onResult("/9j/4AAQSkZJRgABAQAAAQABAAD/")
+        }
     }
 
     MaterialTheme {

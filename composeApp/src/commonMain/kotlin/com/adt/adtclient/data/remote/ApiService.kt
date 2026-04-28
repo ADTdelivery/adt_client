@@ -11,6 +11,8 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.utils.io.charsets.Charsets
+import io.ktor.utils.io.core.toByteArray
 import kotlinx.serialization.Serializable
 
 class ApiService(private val httpClient: HttpClient) {
@@ -68,6 +70,15 @@ class ApiService(private val httpClient: HttpClient) {
         return httpClient.post(NetworkConstants.LOGOUT) {
             contentType(ContentType.Application.Json)
             setBody(LogoutRequest(plate = plate, deviceId = deviceId))
+        }.body()
+    }
+
+    suspend fun uploadVoucher(request: UploadVoucherRequest): ApiResponse<UploadVoucherResponse> {
+        // Encode to JSON but send raw bytes without a Content-Type header so Odoo 'http' handler is used
+        val jsonString = kotlinx.serialization.json.Json.encodeToString(UploadVoucherRequest.serializer(), request)
+        return httpClient.post(NetworkConstants.UPLOAD_VOUCHER) {
+            // Use ByteArrayContent with null contentType to avoid sending application/json header
+            setBody(io.ktor.http.content.ByteArrayContent(jsonString.toByteArray(Charsets.UTF_8), contentType = null))
         }.body()
     }
 }
