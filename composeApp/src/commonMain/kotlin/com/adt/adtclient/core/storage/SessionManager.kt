@@ -15,6 +15,8 @@ class SessionManager(private val settings: Settings) {
         private const val KEY_CUSTOMER_ADDRESS = "customer_address"
         private const val KEY_CUSTOMER_NATIONALITY = "customer_nationality"
         private const val KEY_CUSTOMER_MARITAL_STATUS = "customer_marital_status"
+        private const val KEY_VEHICLE_ID = "vehicle_id"
+        private const val KEY_SESSION_ID = "session_id"
     }
 
     // Token management
@@ -64,6 +66,15 @@ class SessionManager(private val settings: Settings) {
     fun getCustomerName(): String = settings.getStringOrNull(KEY_CUSTOMER_NAME) ?: ""
     fun getCustomerPhone(): String = settings.getStringOrNull(KEY_CUSTOMER_PHONE) ?: ""
     fun getCustomerAddress(): String = settings.getStringOrNull(KEY_CUSTOMER_ADDRESS) ?: ""
+
+    // Vehicle id (stored as string for multiplatform safety)
+    fun saveVehicleId(id: Long) { settings[KEY_VEHICLE_ID] = id.toString() }
+
+    fun getVehicleId(): Long? = settings.getStringOrNull(KEY_VEHICLE_ID)?.toLongOrNull()
+
+    // Session cookie id
+    fun saveSessionId(sessionId: String) { settings[KEY_SESSION_ID] = sessionId }
+    fun getSessionId(): String? = settings.getStringOrNull(KEY_SESSION_ID)
 
     // Platform name (overridden per platform)
     fun getPlatformName(): String = "multiplatform"

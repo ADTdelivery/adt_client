@@ -61,6 +61,16 @@ class LoginViewModel(
                     // Save token and plate immediately
                     sessionManager.saveToken(loginResult.token)
                     sessionManager.savePlate(plate)
+                    // Save vehicle id if present in login result (domain uses Int vehicleId)
+                    try {
+                        val vid = loginResult.vehicleId
+                        if (vid > 0) {
+                            sessionManager.saveVehicleId(vid.toLong())
+                        }
+                    } catch (_: Exception) {
+                        // ignore parse/save errors; vehicle id is optional
+                    }
+
 
                     // Step 2: Fetch loan data using the token
                     loanRepository.getLoanByPlate(plate)
@@ -77,7 +87,7 @@ class LoginViewModel(
                             }
                             _uiState.update { it.copy(isLoading = false, navigateToHome = true) }
                         }
-                        .onFailure { error ->
+                        .onFailure { _ ->
                             // Loan failed but token is saved — still navigate to home
                             _uiState.update { it.copy(isLoading = false, navigateToHome = true) }
                         }

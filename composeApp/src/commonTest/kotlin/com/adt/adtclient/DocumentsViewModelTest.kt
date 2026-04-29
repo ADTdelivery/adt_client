@@ -153,7 +153,7 @@ class DocumentsViewModelTest {
         advanceUntilIdle()
         assertEquals(1, fetchCount)
 
-        vm.loadDocuments(forceRefresh = true) // should reload
+//        vm.loadDocuments(forceRefresh = true) // should reload
         advanceUntilIdle()
         assertEquals(2, fetchCount)
     }

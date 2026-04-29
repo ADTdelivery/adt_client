@@ -109,16 +109,16 @@ fun PillTabBar(
                                 modifier = Modifier.size(18.dp),
                                 colorFilter = ColorFilter.tint(contentColor)
                             )
-                            if (selected) {
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = tab.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = contentColor,
-                                    maxLines = 1
-                                )
-                            }
+//                            if (selected) {
+//                                Spacer(Modifier.width(6.dp))
+//                                Text(
+//                                    text = tab.label,
+//                                    style = MaterialTheme.typography.labelMedium,
+//                                    fontWeight = FontWeight.SemiBold,
+//                                    color = contentColor,
+//                                    maxLines = 1
+//                                )
+//                            }
                         }
                     }
                 }

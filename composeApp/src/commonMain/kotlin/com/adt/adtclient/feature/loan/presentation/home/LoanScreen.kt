@@ -18,6 +18,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -90,6 +100,9 @@ fun LoanScreen(
         }
     }
 
+    // show refreshing while viewModel is loading
+    val isRefreshing = uiState is UiState.Loading
+
     when (val state = uiState) {
         is UiState.Loading -> {
             LoadingOverlay(isVisible = true, message = "CARGANDO PRÉSTAMO")
@@ -104,6 +117,7 @@ fun LoanScreen(
         }
 
         is UiState.Success -> {
+            // success: data will be rendered below; isRefreshing is derived from uiState
             LoanContent(
                 loan = state.data,
                 platformActions = platformActions,
@@ -111,6 +125,7 @@ fun LoanScreen(
                 onNavigateToNotifications = onNavigateToNotifications,
                 onNavigateToProfile = onNavigateToProfile,
                 onRetry = { viewModel.loadLoan() },
+                isRefreshing = isRefreshing,
                 onOpenUpload = onOpenUpload
             )
         }
@@ -128,6 +143,7 @@ private fun LoanContent(
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onRetry: () -> Unit,
+    isRefreshing: Boolean,
     onOpenUpload: (com.adt.adtclient.domain.model.Installment) -> Unit
 ) {
     val scrollState = rememberScrollState()
@@ -141,12 +157,62 @@ private fun LoanContent(
             .background(NeutralWhite)
     ) {
         // Scrollable content
+        // Swipe-to-refresh state (nested scroll based)
+        var pull by remember { mutableStateOf(0f) }
+        val threshold = 120f
+        // use lifted isRefreshing via parameter
+        val density = LocalDensity.current
+
+        val nestedConnection = remember {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    // only react to user drag and when at top of content
+                    if (source == NestedScrollSource.UserInput && scrollState.value == 0 && available.y > 0f) {
+                        val dy = available.y
+                        pull += dy
+                        if (pull >= threshold && !isRefreshing) {
+                            // trigger refresh (UI will show loading because isRefreshing is derived from uiState)
+                            pull = 0f
+                            platformActions.showToast("Refrescando datos...")
+                            onRetry()
+                        }
+                        // consume the vertical portion we used
+                        return Offset(0f, dy)
+                    }
+                    return Offset.Zero
+                }
+
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    // reset pull on fling end
+                    pull = 0f
+                    return Velocity.Zero
+                }
+            }
+        }
+
         Column(
             modifier = Modifier
                 .weight(1f)
+                .nestedScroll(nestedConnection)
                 .verticalScroll(scrollState)
         ) {
-
+            // Pull indicator area
+            val indicatorHeight: Dp = with(density) { (((pull.coerceAtMost(threshold) / threshold) * 56f)).toDp() }
+            AnimatedVisibility(visible = pull > 0f || isRefreshing) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (isRefreshing) 56.dp else indicatorHeight),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isRefreshing) {
+                        CircularProgressIndicator()
+                    } else {
+                        // show a small progress proportional
+                        CircularProgressIndicator(progress = (pull.coerceAtMost(threshold) / threshold))
+                    }
+                }
+            }
 
             // ── MOTO CARD ──
             Box(
@@ -468,6 +534,7 @@ private fun PreviewLoanContent() {
         onNavigateToNotifications = {},
         onNavigateToProfile = {},
         onRetry = {},
+        isRefreshing = false,
         onOpenUpload = {}
     )
 }

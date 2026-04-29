@@ -1,6 +1,11 @@
 package com.adt.adtclient.feature.profile.presentation
 
+import adtclient.composeapp.generated.resources.Res
+import adtclient.composeapp.generated.resources.left_arrow
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,11 +43,15 @@ import com.adt.adtclient.core.ui.theme.Brand900
 import com.adt.adtclient.core.ui.theme.ErrorDark
 import com.adt.adtclient.core.ui.theme.NeutralGray500
 import com.adt.adtclient.core.ui.theme.NeutralWhite
+import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.tooling.preview.Preview
+import com.adt.adtclient.core.ui.theme.MototaxiTheme
 
 @Composable
 fun ProfileScreen(
     viewModel: ProfileViewModel,
-    onNavigateToLogin: () -> Unit
+    onNavigateToLogin: () -> Unit,
+    onBack: () -> Unit = {}
 ) {
     val logoutState by viewModel.logoutState.collectAsStateWithLifecycle()
 
@@ -67,11 +76,51 @@ fun ProfileScreen(
         message = "CERRANDO SESIÓN"
     )
 
+    ProfileContent(
+        customerName = viewModel.customerName,
+        customerPhone = viewModel.customerPhone,
+        customerAddress = viewModel.customerAddress,
+        plate = viewModel.plate,
+        logoutState = logoutState,
+        onLogoutClicked = { viewModel.onLogoutClicked() },
+        onLogoutConfirmed = { viewModel.onLogoutConfirmed() },
+        onLogoutCancelled = { viewModel.onLogoutCancelled() },
+        onNavigateToLogin = onNavigateToLogin,
+        onBack = onBack
+    )
+}
+
+
+@Composable
+fun ProfileContent(
+    customerName: String,
+    customerPhone: String,
+    customerAddress: String,
+    plate: String,
+    logoutState: ProfileViewModel.LogoutState = ProfileViewModel.LogoutState.Idle,
+    onLogoutClicked: () -> Unit = {},
+    onLogoutConfirmed: () -> Unit = {},
+    onLogoutCancelled: () -> Unit = {},
+    onNavigateToLogin: () -> Unit = {},
+    onBack: () -> Unit = {}
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(top = 48.dp)
             .background(NeutralWhite)
     ) {
+
+        // Back row at top like UploadDocumentScreen
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painter = painterResource(Res.drawable.left_arrow),
+                contentDescription = "Back",
+                modifier = Modifier.size(18.dp).clickable { onBack() }
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(text = "Perfil", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        }
 
         // ── SCROLLABLE CONTENT ──
         Column(
@@ -92,7 +141,7 @@ fun ProfileScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = ProfileViewModel.getInitials(viewModel.customerName),
+                    text = ProfileViewModel.getInitials(customerName),
                     style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Bold,
                     color = NeutralWhite
@@ -102,25 +151,26 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = viewModel.customerName.ifEmpty { "Cliente" },
+                text = customerName.ifEmpty { "Cliente" },
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = Brand900
+                color = Brand900,
+
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
             // ── PHONE ──
             HorizontalDivider(color = Brand50, thickness = 1.dp)
-            ProfileInfoRow(icon = "📞", label = "Teléfono", value = viewModel.customerPhone)
+            ProfileInfoRow(icon = "📞", label = "Teléfono", value = customerPhone)
 
             // ── ADDRESS ──
             HorizontalDivider(color = Brand50, thickness = 1.dp)
-            ProfileInfoRow(icon = "📍", label = "Dirección", value = viewModel.customerAddress)
+            ProfileInfoRow(icon = "📍", label = "Dirección", value = customerAddress)
 
             // ── PLATE ──
             HorizontalDivider(color = Brand50, thickness = 1.dp)
-            ProfileInfoRow(icon = "🚗", label = "Placa", value = viewModel.plate)
+            ProfileInfoRow(icon = "🚗", label = "Placa", value = plate)
 
             HorizontalDivider(color = Brand50, thickness = 1.dp)
 
@@ -128,7 +178,7 @@ fun ProfileScreen(
 
             // ── LOGOUT BUTTON ──
             Button(
-                onClick = { viewModel.onLogoutClicked() },
+                onClick = { onLogoutClicked() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
@@ -149,6 +199,7 @@ fun ProfileScreen(
         }
     }
 }
+
 
 @Composable
 private fun ProfileInfoRow(
@@ -178,5 +229,24 @@ private fun ProfileInfoRow(
                 color = Brand800
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProfileContentPreview() {
+    MototaxiTheme {
+        ProfileContent(
+            customerName = "Juan Pérez",
+            customerPhone = "987654321",
+            customerAddress = "Av. Siempre Viva 123",
+            plate = "9699NC",
+            logoutState = ProfileViewModel.LogoutState.Idle,
+            onLogoutClicked = {},
+            onLogoutConfirmed = {},
+            onLogoutCancelled = {},
+            onNavigateToLogin = {},
+            onBack = {}
+        )
     }
 }

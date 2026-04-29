@@ -43,7 +43,8 @@ val networkModule = module {
  */
 val commonModules = listOf(
     dataModule, networkModule, authModule, loanModule,
-    documentsModule, notificationsModule, promotionsModule, profileModule
+    documentsModule, notificationsModule, promotionsModule, profileModule,
+    com.adt.adtclient.feature.maintenance.di.maintenanceModule
 )
 
 /**

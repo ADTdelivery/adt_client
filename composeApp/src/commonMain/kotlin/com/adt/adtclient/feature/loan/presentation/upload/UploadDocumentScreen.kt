@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.delay
 
 /**
@@ -151,11 +152,7 @@ fun UploadDocumentScreen(
                     .clickable { onBack() }
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = "Subir documento - ${installment.name}",
-                style = MaterialTheme.typography.titleLarge,
-                fontSize = 16.sp
-            )
+            Text(text = installment.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
 
         Column(
@@ -208,15 +205,6 @@ fun UploadDocumentScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-//                Button(
-//                    onClick = {
-//
-//                    },
-//                    modifier = Modifier.weight(1f),
-//                    colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray)
-//                ) {
-//                    Text(text = "Galería")
-//                }
 
                 OutlinedButton(
                     onClick = {
@@ -246,21 +234,6 @@ fun UploadDocumentScreen(
                         color = PurpleDark
                     )
                 }
-
-//                Button(
-//                    onClick = {
-//                        platformActions.takePhoto { path ->
-//                            if (path != null) {
-//                                setPhoto(path)
-//                                platformActions.showToast("Foto tomada")
-//                            }
-//                        }
-//                    },
-//                    modifier = Modifier.weight(1f),
-//                    colors = ButtonDefaults.buttonColors(containerColor = Color.LightGray)
-//                ) {
-//                    Text(text = "Cámara")
-//                }
 
                 OutlinedButton(
                     onClick = {

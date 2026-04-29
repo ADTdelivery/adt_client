@@ -96,7 +96,7 @@ fun DocumentsScreen(
                 try {
                     val url = viewModel.getValidUrl(doc)
 
-                    uriHandler.openUri(url.replace("localhost","192.168.100.47"))
+                    uriHandler.openUri(url)
                 } catch (_: Throwable) {
                     // fallback: try original url, otherwise ignore
                     try {
@@ -195,7 +195,6 @@ private fun DocumentsList(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(documents, key = { it.id }) { doc ->
-            doc.url.replace("localhost","192.168.100.47")
             DocumentCard(document = doc, onOpenDocument = onOpenDocument, onDownload = onDownload)
         }
     }

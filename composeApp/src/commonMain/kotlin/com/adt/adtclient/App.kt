@@ -4,17 +4,16 @@ import adtclient.composeapp.generated.resources.Res
 import adtclient.composeapp.generated.resources.google_docs
 import adtclient.composeapp.generated.resources.limited_offer
 import adtclient.composeapp.generated.resources.money_bag
+import adtclient.composeapp.generated.resources.wrench
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -22,7 +21,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.adt.adtclient.core.platform.PlatformActions
 import com.adt.adtclient.core.storage.SessionManager
-import com.adt.adtclient.core.ui.components.AppHeader
 import com.adt.adtclient.core.ui.components.ErrorFullScreen
 import com.adt.adtclient.core.ui.components.LoadingOverlay
 import com.adt.adtclient.core.ui.components.PillTab
@@ -37,7 +35,6 @@ import com.adt.adtclient.feature.documents.presentation.DocumentsViewModel
 import com.adt.adtclient.feature.loan.presentation.home.LoanScreen
 import com.adt.adtclient.feature.loan.presentation.home.LoanViewModel
 import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentScreen
-import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentViewModel
 import com.adt.adtclient.feature.notifications.presentation.NotificationsScreen
 import com.adt.adtclient.feature.notifications.presentation.NotificationsViewModel
 import com.adt.adtclient.feature.promotions.presentation.PromotionsScreen
@@ -60,35 +57,25 @@ object NavRoutes {
     const val NOTIFICATIONS = "notifications"
     const val PROMOTIONS = "promotions"
     const val PROFILE = "profile"
+    const val MAINTENANCE = "maintenance"
+    const val CREATE_MAINTENANCE = "create_maintenance"
 }
 
-// Bottom tabs: only Préstamo, Docs, Promos (Avisos & Perfil moved to header)
+// Bottom tabs: Préstamo, Docs, Mantenimiento, Promos (Avisos & Perfil moved to header)
 private val bottomTabs = listOf(
     NavRoutes.HOME,
     NavRoutes.DOCUMENTS,
+    NavRoutes.MAINTENANCE,
     NavRoutes.PROMOTIONS
 )
 
 // All screens that show the bottom bar (including header-only destinations)
-private val mainScreens = bottomTabs + listOf(NavRoutes.NOTIFICATIONS, NavRoutes.PROFILE)
-
-private fun tabLabel(route: String): String = when (route) {
-    NavRoutes.HOME -> "Préstamo"
-    NavRoutes.DOCUMENTS -> "Docs"
-    NavRoutes.PROMOTIONS -> "Promos"
-    else -> ""
-}
-
-private fun tabIcon(route: String): String = when (route) {
-    NavRoutes.HOME -> "🏠"
-    NavRoutes.DOCUMENTS -> "📄"
-    NavRoutes.PROMOTIONS -> "🏷️"
-    else -> ""
-}
+private val mainScreens = bottomTabs
 
 private val pillTabs = listOf(
     PillTab(route = NavRoutes.HOME, icon = Res.drawable.money_bag, label = "Préstamo"),
     PillTab(route = NavRoutes.DOCUMENTS, icon = Res.drawable.google_docs, label = "Docs"),
+    PillTab(route = NavRoutes.MAINTENANCE, icon = Res.drawable.wrench, label = "Mantenimiento"),
     PillTab(route = NavRoutes.PROMOTIONS, icon = Res.drawable.limited_offer, label = "Promos")
 )
 
@@ -106,37 +93,34 @@ fun App() {
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
 
-        val showBottomBar = currentRoute in mainScreens
-        val showHeader = currentRoute in mainScreens
+        val showBottomBar = (currentRoute != null) && (currentRoute in mainScreens)
 
         // Shared navigation lambdas for header icons
         val navigateToNotifications: () -> Unit = {
-            navController.navigate(NavRoutes.NOTIFICATIONS) {
-                popUpTo(NavRoutes.HOME) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
+            try {
+                navController.navigate(NavRoutes.NOTIFICATIONS) {
+                    popUpTo(NavRoutes.HOME) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            } catch (_: IllegalArgumentException) {
+                // Destination not yet registered; ignore to avoid crash. Navigation will work after composition.
             }
         }
         val navigateToProfile: () -> Unit = {
-            navController.navigate(NavRoutes.PROFILE) {
-                popUpTo(NavRoutes.HOME) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
+            try {
+                navController.navigate(NavRoutes.PROFILE) {
+                    popUpTo(NavRoutes.HOME) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            } catch (_: IllegalArgumentException) {
+                // Destination not yet registered; ignore to avoid crash.
             }
         }
 
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-//            topBar = {
-//                if (showHeader) {
-//                    val sessionManager = koinInject<SessionManager>()
-//                    AppHeader(
-//                        customerName = sessionManager.getCustomerName(),
-//                        onNotificationsClick = navigateToNotifications,
-//                        onProfileClick = navigateToProfile
-//                    )
-//                }
-//            },
         ) { innerPadding ->
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                 NavHost(
@@ -190,21 +174,17 @@ fun App() {
                         onNavigateToNotifications = navigateToNotifications,
                         onNavigateToProfile = navigateToProfile,
                         onOpenUpload = { installment ->
-                            // Pass number via savedStateHandle so Upload composable can read it; avoids Bundle.getString in common code
                             navController.currentBackStackEntry?.savedStateHandle?.set("uploadNumber", installment.number)
                             navController.navigate(NavRoutes.UPLOAD)
                         },
                     )
                 }
 
-                // Upload screen — separate destination (no bottom bar)
                 composable(NavRoutes.UPLOAD) {
-                    // Read number from previousBackStackEntry.savedStateHandle
                     val number = navController.previousBackStackEntry?.savedStateHandle?.get<Int>("uploadNumber")
                      val loanVm = koinViewModel<LoanViewModel>()
                      val loanState by loanVm.uiState.collectAsStateWithLifecycle()
                      val platformActions = koinInject<PlatformActions>()
-                     val uploadVm = koinViewModel<com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentViewModel>()
 
                      when (val s = loanState) {
                          is com.adt.adtclient.core.ui.UiState.Success -> {
@@ -216,10 +196,8 @@ fun App() {
                                      onBack = { navController.popBackStack() },
                                      platformActions = platformActions,
                                      onUpload = { _, _ -> /* handled by viewModel */ },
-                                     uploadViewModel = uploadVm
                                  )
                              } else {
-                                 // no installment found
                                  ErrorFullScreen(title = "Error", message = "Cuota no encontrada", onRetry = { navController.popBackStack() })
                              }
                          }
@@ -247,15 +225,53 @@ fun App() {
                     )
                 }
 
+                composable(NavRoutes.MAINTENANCE) {
+                    val platformActions = koinInject<PlatformActions>()
+                    val sessionManager = koinInject<SessionManager>()
+                    com.adt.adtclient.feature.maintenance.presentation.MaintenanceScreen(
+                         platformActions = platformActions,
+                         onNavigateToLogin = {
+                             navController.navigate(NavRoutes.LOGIN) {
+                                 popUpTo(0) { inclusive = true }
+                             }
+                         },
+                         customerName = sessionManager.getCustomerName(),
+                         onNavigateToNotifications = navigateToNotifications,
+                         onNavigateToProfile = navigateToProfile,
+                         onOpenCreateMaintenance = {
+                             try {
+                                 navController.navigate(NavRoutes.CREATE_MAINTENANCE) {
+                                     launchSingleTop = true
+                                 }
+                             } catch (_: IllegalArgumentException) { }
+                         }
+                     )
+                 }
+
+                composable(NavRoutes.CREATE_MAINTENANCE) {
+                    val maintenanceVm = koinViewModel<com.adt.adtclient.feature.maintenance.presentation.MaintenanceViewModel>()
+                    val platformActions = koinInject<PlatformActions>()
+                    val sessionManager = koinInject<SessionManager>()
+
+                    com.adt.adtclient.feature.maintenance.presentation.CreateMaintenanceScreen(
+                        onBack = { navController.popBackStack() },
+                        platformActions = platformActions,
+                        sessionManager = sessionManager,
+                        createMaintenance = { req, onSuccess, onError -> maintenanceVm.createMaintenance(req, onSuccess, onError) }
+                    )
+                }
+
                 composable(NavRoutes.NOTIFICATIONS) {
                     val viewModel = koinViewModel<NotificationsViewModel>()
+                    val platformActions = koinInject<PlatformActions>()
                     NotificationsScreen(
                         viewModel = viewModel,
                         onNavigateToLogin = {
                             navController.navigate(NavRoutes.LOGIN) {
                                 popUpTo(0) { inclusive = true }
                             }
-                        }
+                        },
+                        onBack = { navController.popBackStack() }
                     )
                 }
 
@@ -286,22 +302,26 @@ fun App() {
                             navController.navigate(NavRoutes.LOGIN) {
                                 popUpTo(0) { inclusive = true }
                             }
-                        }
+                        },
+                        onBack = { navController.popBackStack() }
                     )
                 }
                 }
 
-                // Floating PillTabBar overlay — transparent, content visible behind
                 if (showBottomBar) {
                     PillTabBar(
                         tabs = pillTabs,
                         selectedRoute = currentRoute ?: NavRoutes.HOME,
                         onTabSelected = { route ->
                             if (route != currentRoute) {
-                                navController.navigate(route) {
-                                    popUpTo(NavRoutes.HOME) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
+                                try {
+                                    navController.navigate(route) {
+                                        popUpTo(NavRoutes.HOME) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                } catch (_: IllegalArgumentException) {
+                                    // Destination might not be registered yet (NavHost not composed). Ignore to avoid crash.
                                 }
                             }
                         },

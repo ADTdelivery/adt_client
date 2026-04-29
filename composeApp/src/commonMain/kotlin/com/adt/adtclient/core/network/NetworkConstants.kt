@@ -2,7 +2,7 @@ package com.adt.adtclient.core.network
 
 object NetworkConstants {
     // DEV environment base URL
-    const val BASE_URL_DEV = "http://192.168.100.47:8070/"
+    const val BASE_URL_DEV = "http://52.15.86.160:8074/"
     // RELEASE environment base URL
     const val BASE_URL_RELEASE = "https://api.mototaxis.com/"
 
@@ -18,6 +18,8 @@ object NetworkConstants {
     const val PROMOTIONS = "v1/promotions"
     const val LOGOUT = "v1/auth/logout"
     const val UPLOAD_VOUCHER = "v1/installments/upload_voucher"
+    const val MAINTENANCE_LINES = "v1/maintenance/lines"
+    const val MAINTENANCE_RECORD = "v1/maintenance/record"
 
     // Timeouts
     const val CONNECT_TIMEOUT_MS = 30_000L

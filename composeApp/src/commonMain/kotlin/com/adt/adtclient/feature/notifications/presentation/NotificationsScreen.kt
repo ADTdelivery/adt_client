@@ -1,5 +1,7 @@
 package com.adt.adtclient.feature.notifications.presentation
 
+import adtclient.composeapp.generated.resources.Res
+import adtclient.composeapp.generated.resources.left_arrow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -42,11 +44,13 @@ import com.adt.adtclient.domain.model.Notification
 import com.adt.adtclient.domain.model.NotificationType
 import com.adt.adtclient.domain.repository.NotificationsResult
 import kotlinx.coroutines.flow.collectLatest
+import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun NotificationsScreen(
     viewModel: NotificationsViewModel,
-    onNavigateToLogin: () -> Unit
+    onNavigateToLogin: () -> Unit,
+    onBack: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -66,15 +70,29 @@ fun NotificationsScreen(
             onRetry = { viewModel.loadNotifications() }
         )
         is UiState.Success -> {
-            if (state.data.notifications.isEmpty()) {
-                NotificationsEmptyState()
-            } else {
-                NotificationsList(
-                    result = state.data,
-                    onNotificationClicked = { notif ->
-                        viewModel.onNotificationClicked(notif.id, notif.linkType, notif.deepLink)
-                    }
-                )
+            // Top back row similar to UploadDocumentScreen
+            Column(modifier = Modifier.fillMaxSize().background(NeutralWhite)) {
+                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // back icon
+                    androidx.compose.foundation.Image(
+                        painter = painterResource(Res.drawable.left_arrow),
+                        contentDescription = "Back",
+                        modifier = Modifier.size(18.dp).clickable { onBack() }
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(text = "Notificaciones", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+
+                if (state.data.notifications.isEmpty()) {
+                    NotificationsEmptyState()
+                } else {
+                    NotificationsList(
+                        result = state.data,
+                        onNotificationClicked = { notif ->
+                            viewModel.onNotificationClicked(notif.id, notif.linkType, notif.deepLink)
+                        }
+                    )
+                }
             }
         }
         is UiState.Idle -> {}

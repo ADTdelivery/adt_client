@@ -80,6 +80,12 @@ fun createHttpClient(
             if (!token.isNullOrEmpty()) {
                 header("Authorization", "Bearer $token")
             }
+
+            // 3. Inject session cookie if available
+            val sessionId = sessionManager.getSessionId()
+            if (!sessionId.isNullOrEmpty()) {
+                header("Cookie", "session_id=$sessionId")
+            }
         }
     }
 }

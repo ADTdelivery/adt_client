@@ -33,6 +33,29 @@ class PlatformActionsTest {
                 onNotInstalled()
             }
         }
+
+        override fun pickImage(onResult: (String?) -> Unit) {
+            TODO("Not yet implemented")
+        }
+
+        override fun takePhoto(onResult: (String?) -> Unit) {
+            TODO("Not yet implemented")
+        }
+
+        override fun downloadFile(url: String, fileName: String?) {
+            TODO("Not yet implemented")
+        }
+
+        override fun showToast(message: String) {
+            TODO("Not yet implemented")
+        }
+
+        override fun readFileAsBase64(
+            pathOrUri: String,
+            onResult: (String?) -> Unit
+        ) {
+            TODO("Not yet implemented")
+        }
     }
 
     @Test
