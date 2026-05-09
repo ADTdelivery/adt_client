@@ -365,6 +365,10 @@ private object PreviewPlatformActions : PlatformActions {
     override fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit) {
         onResult(null)
     }
+
+    override fun getFcmToken(onResult: (String?) -> Unit) {
+        onResult(null)
+    }
 }
 
 private fun sampleMaintenanceLines(): List<MaintenanceLine> = listOf(

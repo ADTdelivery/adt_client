@@ -21,4 +21,7 @@ interface PlatformActions {
 
     // Read a file path or content URI and return a base64-encoded content, or null on failure
     fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit)
+
+    // Retrieve the FCM token from the current platform (Firebase)
+    fun getFcmToken(onResult: (String?) -> Unit)
 }

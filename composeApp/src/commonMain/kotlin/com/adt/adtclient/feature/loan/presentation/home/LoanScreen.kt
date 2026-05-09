@@ -569,6 +569,10 @@ private fun PreviewLoanContent() {
                 onResult("/9j/4AAQSkZJRgABAQAAAQABAAD/")
             }
 
+            override fun getFcmToken(onResult: (String?) -> Unit) {
+                onResult(null)
+            }
+
         },
         customerName = "Juan Pérez",
         onNavigateToNotifications = {},

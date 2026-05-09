@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "658343992549",
+    "project_id": "adt-odoov15",
+    "storage_bucket": "adt-odoov15.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:658343992549:android:cd85d2793f9c02b47fc80c",
+        "android_client_info": {
+          "package_name": "com.adt.adtclient"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDh5dyBK-Q2eUJRKPjh2vteCPsk0AJcH50"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:658343992549:android:30a56f910f2173097fc80c",
+        "android_client_info": {
+          "package_name": "com.adt.adtclient.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDh5dyBK-Q2eUJRKPjh2vteCPsk0AJcH50"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:658343992549:android:f490750517eeee7a7fc80c",
+        "android_client_info": {
+          "package_name": "com.example.adtcorporation"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDh5dyBK-Q2eUJRKPjh2vteCPsk0AJcH50"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

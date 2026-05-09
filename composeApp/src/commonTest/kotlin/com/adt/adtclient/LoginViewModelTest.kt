@@ -76,6 +76,14 @@ class LoginViewModelTest {
         return object : AuthRepository {
             override suspend fun login(plate: String): Result<LoginResult> = loginResult
             override suspend fun logout(plate: String, deviceId: String): Result<Unit> = Result.success(Unit)
+            override suspend fun registerFcm(
+                fcmToken: String,
+                platform: String,
+                deviceId: String,
+                deviceName: String,
+                deviceOs: String,
+                appVersion: String
+            ): Result<Unit> = Result.success(Unit)
         }
     }
 
@@ -88,12 +96,35 @@ class LoginViewModelTest {
 
     private fun createSessionManager(): SessionManager = SessionManager(MapSettings())
 
+    private fun createFakePlatformActions() = object : com.adt.adtclient.core.platform.PlatformActions {
+        override fun copyToClipboard(text: String, label: String) {}
+        override fun openDialer(phone: String) {}
+        override fun openWhatsApp(phone: String, onNotInstalled: () -> Unit) {}
+        override fun pickImage(onResult: (String?) -> Unit) {}
+        override fun takePhoto(onResult: (String?) -> Unit) {}
+        override fun downloadFile(url: String, fileName: String?) {}
+        override fun showToast(message: String) {}
+        override fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit) {}
+        override fun getFcmToken(onResult: (String?) -> Unit) { onResult("fake-fcm-token") }
+    }
+
+    private fun createFakeDeviceInfoProvider() = object : com.adt.adtclient.core.network.DeviceInfoProvider {
+        override fun getHeaders(sessionManager: SessionManager): Map<String, String> = mapOf(
+            "X-Platform" to "test",
+            "X-Device-Model" to "Test Device",
+            "X-Device-OS" to "Test OS",
+            "X-App-Version" to "1.0.0"
+        )
+    }
+
     @Test
     fun button_disabled_with_5_or_fewer_chars() = runTest {
         val vm = LoginViewModel(
             createFakeAuthRepo(Result.success(makeLoginResult())),
             createFakeLoanRepo(),
-            createSessionManager()
+            createSessionManager(),
+            createFakePlatformActions(),
+            createFakeDeviceInfoProvider()
         )
 
         vm.onPlateChanged("ABC12")
@@ -105,7 +136,9 @@ class LoginViewModelTest {
         val vm = LoginViewModel(
             createFakeAuthRepo(Result.success(makeLoginResult())),
             createFakeLoanRepo(),
-            createSessionManager()
+            createSessionManager(),
+            createFakePlatformActions(),
+            createFakeDeviceInfoProvider()
         )
 
         vm.onPlateChanged("ABC123")
@@ -122,8 +155,16 @@ class LoginViewModelTest {
                 return Result.success(makeLoginResult())
             }
             override suspend fun logout(plate: String, deviceId: String): Result<Unit> = Result.success(Unit)
+            override suspend fun registerFcm(
+                fcmToken: String,
+                platform: String,
+                deviceId: String,
+                deviceName: String,
+                deviceOs: String,
+                appVersion: String
+            ): Result<Unit> = Result.success(Unit)
         }
-        val vm = LoginViewModel(authRepo, createFakeLoanRepo(), createSessionManager())
+        val vm = LoginViewModel(authRepo, createFakeLoanRepo(), createSessionManager(), createFakePlatformActions(), createFakeDeviceInfoProvider())
 
         vm.onPlateChanged("ABC123")
         vm.onLoginClicked()
@@ -140,7 +181,7 @@ class LoginViewModelTest {
         val authRepo = createFakeAuthRepo(
             Result.failure(ApiException(ApiErrorCodes.PLATE_NOT_FOUND, "Not found"))
         )
-        val vm = LoginViewModel(authRepo, createFakeLoanRepo(), createSessionManager())
+        val vm = LoginViewModel(authRepo, createFakeLoanRepo(), createSessionManager(), createFakePlatformActions(), createFakeDeviceInfoProvider())
 
         var globalErrorEmitted = false
         val job = launch {
@@ -163,7 +204,7 @@ class LoginViewModelTest {
         val authRepo = createFakeAuthRepo(
             Result.failure(ApiException(ApiErrorCodes.PLATE_INVALID_FORMAT, "Invalid"))
         )
-        val vm = LoginViewModel(authRepo, createFakeLoanRepo(), createSessionManager())
+        val vm = LoginViewModel(authRepo, createFakeLoanRepo(), createSessionManager(), createFakePlatformActions(), createFakeDeviceInfoProvider())
 
         vm.onPlateChanged("ABC123")
         vm.onLoginClicked()
@@ -178,7 +219,7 @@ class LoginViewModelTest {
         val authRepo = createFakeAuthRepo(
             Result.failure(ApiException(ApiErrorCodes.INTERNAL_ERROR, "Server error"))
         )
-        val vm = LoginViewModel(authRepo, createFakeLoanRepo(), createSessionManager())
+        val vm = LoginViewModel(authRepo, createFakeLoanRepo(), createSessionManager(), createFakePlatformActions(), createFakeDeviceInfoProvider())
 
         var capturedError: String? = null
         val job = launch {
@@ -200,7 +241,7 @@ class LoginViewModelTest {
         val sm = createSessionManager()
         val authRepo = createFakeAuthRepo(Result.success(makeLoginResult(token = "my-jwt-token")))
         val loanRepo = createFakeLoanRepo()
-        val vm = LoginViewModel(authRepo, loanRepo, sm)
+        val vm = LoginViewModel(authRepo, loanRepo, sm, createFakePlatformActions(), createFakeDeviceInfoProvider())
 
         vm.onPlateChanged("ABC123")
         vm.onLoginClicked()
@@ -219,8 +260,16 @@ class LoginViewModelTest {
                 return Result.success(makeLoginResult())
             }
             override suspend fun logout(plate: String, deviceId: String): Result<Unit> = Result.success(Unit)
+            override suspend fun registerFcm(
+                fcmToken: String,
+                platform: String,
+                deviceId: String,
+                deviceName: String,
+                deviceOs: String,
+                appVersion: String
+            ): Result<Unit> = Result.success(Unit)
         }
-        val vm = LoginViewModel(authRepo, createFakeLoanRepo(), createSessionManager())
+        val vm = LoginViewModel(authRepo, createFakeLoanRepo(), createSessionManager(), createFakePlatformActions(), createFakeDeviceInfoProvider())
 
         vm.onPlateChanged("abc123")
         vm.onLoginClicked()
@@ -234,7 +283,7 @@ class LoginViewModelTest {
         val sm = createSessionManager()
         val authRepo = createFakeAuthRepo(Result.success(makeLoginResult(token = "token-123")))
         val loanRepo = createFakeLoanRepo(Result.failure(RuntimeException("Loan service down")))
-        val vm = LoginViewModel(authRepo, loanRepo, sm)
+        val vm = LoginViewModel(authRepo, loanRepo, sm, createFakePlatformActions(), createFakeDeviceInfoProvider())
 
         vm.onPlateChanged("ABC123")
         vm.onLoginClicked()

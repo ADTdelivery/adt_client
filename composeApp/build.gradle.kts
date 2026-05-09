@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinxSerialization)
+    alias(libs.plugins.googleGmsGoogleServices)
 }
 
 kotlin {
@@ -33,6 +34,7 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.okhttp.logging.interceptor)
             implementation(libs.koin.android)
+            implementation(libs.firebase.messaging)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
@@ -123,6 +125,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.firebase.inappmessaging.display)
     debugImplementation(libs.compose.uiTooling)
 }
 

@@ -61,4 +61,14 @@ class IosPlatformActions : PlatformActions {
             // no-op if presentation fails
         }
     }
+
+    override fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit) {
+        // TODO: implement iOS native file reading. For now return null
+        onResult(null)
+    }
+
+    override fun getFcmToken(onResult: (String?) -> Unit) {
+        // TODO: implement with [FIRMessaging messaging].FCMToken
+        onResult(null)
+    }
 }

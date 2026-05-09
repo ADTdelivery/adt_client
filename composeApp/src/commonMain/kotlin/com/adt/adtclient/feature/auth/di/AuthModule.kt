@@ -15,5 +15,5 @@ val authModule = module {
 
     // ViewModels
     viewModel { SplashViewModel(get(), get()) }
-    viewModel { LoginViewModel(get<AuthRepository>(), get<LoanRepository>(), get()) }
+    viewModel { LoginViewModel(get(), get(), get(), get(), get()) }
 }

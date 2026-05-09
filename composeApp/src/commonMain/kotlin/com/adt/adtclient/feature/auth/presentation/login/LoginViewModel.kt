@@ -19,7 +19,9 @@ import kotlinx.coroutines.launch
 class LoginViewModel(
     private val authRepository: AuthRepository,
     private val loanRepository: LoanRepository,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val platformActions: com.adt.adtclient.core.platform.PlatformActions,
+    private val deviceInfoProvider: com.adt.adtclient.core.network.DeviceInfoProvider,
 ) : ViewModel() {
 
     data class LoginUiState(
@@ -85,6 +87,24 @@ class LoginViewModel(
                                     maritalStatus = c.maritalStatus.name
                                 )
                             }
+
+                            // Step 3: Register FCM token (fire and forget)
+                            platformActions.getFcmToken { fcmToken ->
+                                if (!fcmToken.isNullOrEmpty()) {
+                                    val headers = deviceInfoProvider.getHeaders(sessionManager)
+                                    viewModelScope.launch {
+                                        authRepository.registerFcm(
+                                            fcmToken = fcmToken,
+                                            platform = headers["X-Platform"] ?: "unknown",
+                                            deviceId = sessionManager.getDeviceId(),
+                                            deviceName = headers["X-Device-Model"] ?: "unknown",
+                                            deviceOs = headers["X-Device-OS"] ?: "unknown",
+                                            appVersion = headers["X-App-Version"] ?: "1.0.0"
+                                        )
+                                    }
+                                }
+                            }
+
                             _uiState.update { it.copy(isLoading = false, navigateToHome = true) }
                         }
                         .onFailure { _ ->

@@ -37,6 +37,15 @@ class AuthRepositoryImplTest {
                 Result.success(Unit)
             }
         }
+
+        override suspend fun registerFcm(
+            fcmToken: String,
+            platform: String,
+            deviceId: String,
+            deviceName: String,
+            deviceOs: String,
+            appVersion: String
+        ): Result<Unit> = Result.success(Unit)
     }
 
     @Test

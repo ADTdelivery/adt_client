@@ -295,6 +295,9 @@ private object PreviewActions : PlatformActions {
     override fun downloadFile(url: String, fileName: String?) {}
     override fun showToast(message: String) {}
     override fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit) { onResult(null) }
+    override fun getFcmToken(onResult: (String?) -> Unit) {
+        TODO("Not yet implemented")
+    }
 }
 
 @Preview(showBackground = true)

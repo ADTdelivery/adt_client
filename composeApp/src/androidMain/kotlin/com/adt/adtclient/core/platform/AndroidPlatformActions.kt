@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Environment
 import android.widget.Toast
 import android.util.Base64
+import com.google.firebase.messaging.FirebaseMessaging
 import java.io.File
 import java.io.InputStream
 
@@ -124,6 +125,16 @@ class AndroidPlatformActions(
         } catch (e: Exception) {
             e.printStackTrace()
             onResult(null)
+        }
+    }
+
+    override fun getFcmToken(onResult: (String?) -> Unit) {
+        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+            if (!task.isSuccessful) {
+                onResult(null)
+                return@addOnCompleteListener
+            }
+            onResult(task.result)
         }
     }
 }

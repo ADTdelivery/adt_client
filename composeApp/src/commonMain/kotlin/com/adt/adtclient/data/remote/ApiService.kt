@@ -103,6 +103,20 @@ class ApiService(private val httpClient: HttpClient) {
             setBody(request)
         }.body()
     }
+
+    suspend fun registerFcm(request: RegisterFcmRequest): Unit {
+        try {
+            val jsonString = kotlinx.serialization.json.Json.encodeToString(RegisterFcmRequest.serializer(), request)
+            httpClient.post(NetworkConstants.REGISTER_FCM) {
+                // Odoo route is declared as type='http': send raw text body, not JSON request type.
+                setBody(io.ktor.http.content.ByteArrayContent(jsonString.toByteArray(Charsets.UTF_8), contentType = ContentType.Text.Plain))
+            }
+        } catch (e: Exception) {
+            // Keep flow resilient, but log the cause for diagnostics.
+            println("[registerFcm] request failed: ${e.message}")
+            e.printStackTrace()
+        }
+    }
 }
 
 @Serializable

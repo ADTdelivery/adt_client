@@ -21,6 +21,7 @@ object NetworkConstants {
     const val REGISTER_PAYMENT = "api/v1/pagos/registrar"
     const val MAINTENANCE_LINES = "v1/maintenance/lines"
     const val MAINTENANCE_RECORD = "v1/maintenance/record"
+    const val REGISTER_FCM = "v1/fcm/register"
 
     // Timeouts
     const val CONNECT_TIMEOUT_MS = 30_000L

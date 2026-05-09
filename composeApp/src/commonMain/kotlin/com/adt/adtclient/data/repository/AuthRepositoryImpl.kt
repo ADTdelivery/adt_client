@@ -2,7 +2,7 @@ package com.adt.adtclient.data.repository
 
 import com.adt.adtclient.core.network.ApiErrorCodes
 import com.adt.adtclient.core.network.ApiException
-import com.adt.adtclient.data.dto.toDomain
+import com.adt.adtclient.data.dto.*
 import com.adt.adtclient.data.remote.ApiService
 import com.adt.adtclient.domain.model.LoginResult
 import com.adt.adtclient.domain.repository.AuthRepository
@@ -36,5 +36,27 @@ class AuthRepositoryImpl(
                 response.error?.message ?: "Error desconocido"
             )
         }
+    }
+
+    override suspend fun registerFcm(
+        fcmToken: String,
+        platform: String,
+        deviceId: String,
+        deviceName: String,
+        deviceOs: String,
+        appVersion: String
+    ): Result<Unit> = runCatching {
+        apiService.registerFcm(
+            RegisterFcmRequest(
+                fcmToken = fcmToken,
+                platform = platform,
+                deviceInfo = DeviceInfoDto(
+                    deviceId = deviceId,
+                    deviceName = deviceName,
+                    deviceOs = deviceOs,
+                    appVersion = appVersion
+                )
+            )
+        )
     }
 }
