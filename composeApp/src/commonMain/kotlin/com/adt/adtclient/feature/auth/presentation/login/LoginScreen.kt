@@ -5,17 +5,24 @@ import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.EaseOutQuart
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,6 +31,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,46 +41,40 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import adtclient.composeapp.generated.resources.Res
-import adtclient.composeapp.generated.resources.adt_auth
-import adtclient.composeapp.generated.resources.license_plate
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import adtclient.composeapp.generated.resources.Res
+import adtclient.composeapp.generated.resources.adt_auth
+import adtclient.composeapp.generated.resources.dashboard
+import adtclient.composeapp.generated.resources.guaranteed
+import adtclient.composeapp.generated.resources.secure
 import com.adt.adtclient.core.ui.components.ErrorDialog
 import com.adt.adtclient.core.ui.components.LoadingOverlay
-import com.adt.adtclient.core.ui.theme.Brand400
 import com.adt.adtclient.core.ui.theme.Brand50
+import com.adt.adtclient.core.ui.theme.Brand600
+import com.adt.adtclient.core.ui.theme.Brand700
 import com.adt.adtclient.core.ui.theme.Brand900
-import com.adt.adtclient.core.ui.theme.ErrorDark
-import com.adt.adtclient.core.ui.theme.GradientEnd
-import com.adt.adtclient.core.ui.theme.GradientStart
-import com.adt.adtclient.core.ui.theme.NeutralGray500
-import com.adt.adtclient.core.ui.theme.NeutralGray300
-import com.adt.adtclient.core.ui.theme.NeutralGray100
 import com.adt.adtclient.core.ui.theme.MototaxiTheme
-import com.adt.adtclient.core.ui.theme.SuccessDark
+import com.adt.adtclient.core.ui.theme.NeutralGray500
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.sp
-import com.adt.adtclient.core.ui.theme.Brand500
-import com.adt.adtclient.core.ui.theme.Brand600
-import com.adt.adtclient.core.ui.theme.Brand700
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
@@ -121,187 +123,148 @@ fun LoginContent(
     onGlobalErrorRetry: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
+    val uriHandler = LocalUriHandler.current
     var isFocused by remember { mutableStateOf(false) }
 
     // --- Entrance animations ---
     val imageAlpha = remember { Animatable(0f) }
     val imageScale = remember { Animatable(1.08f) }
-    val formOffsetY = remember { Animatable(60f) }
-    val formAlpha = remember { Animatable(0f) }
-    val buttonScale = remember { Animatable(0.92f) }
-    val buttonAlpha = remember { Animatable(0f) }
+    val cardOffsetY = remember { Animatable(100f) }
+    val cardAlpha = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        // 1) Hero image: fade in + subtle zoom-out (Ken Burns style)
         launch {
-            imageAlpha.animateTo(1f, tween(800, easing = EaseOutCubic))
+            imageAlpha.animateTo(1f, tween(1000, easing = EaseOutCubic))
         }
         launch {
-            imageScale.animateTo(1f, tween(1200, easing = EaseOutQuart))
+            imageScale.animateTo(1f, tween(1500, easing = EaseOutQuart))
         }
-        // 2) Form section: slide up + fade in (staggered 300ms)
-        delay(300)
+        delay(400)
         launch {
-            formAlpha.animateTo(1f, tween(600, easing = EaseOutCubic))
-        }
-        launch {
-            formOffsetY.animateTo(0f, tween(700, easing = FastOutSlowInEasing))
-        }
-        // 3) Button: scale up + fade in (staggered 600ms from start)
-        delay(300)
-        launch {
-            buttonAlpha.animateTo(1f, tween(500, easing = EaseOutCubic))
+            cardAlpha.animateTo(1f, tween(800, easing = EaseOutCubic))
         }
         launch {
-            buttonScale.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
+            cardOffsetY.animateTo(0f, tween(1000, easing = FastOutSlowInEasing))
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Hero image section (40% height) with gradient
-            Box(
+    Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
+        // 1. Hero Image Background (Top half)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.50f)
+        ) {
+            Image(
+                painter = painterResource(Res.drawable.adt_auth),
+                contentDescription = null,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(0.7f)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(GradientStart, GradientEnd),
-                            start = Offset(0f, 0f),
-                            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(Res.drawable.adt_auth),
-                    contentDescription = "ADT Auth",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            alpha = imageAlpha.value
-                            scaleX = imageScale.value
-                            scaleY = imageScale.value
-                        },
-                    contentScale = ContentScale.FillBounds
-                )
-            }
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = imageAlpha.value
+                        scaleX = imageScale.value
+                        scaleY = imageScale.value
+                    },
+                contentScale = ContentScale.Crop
+            )
+        }
 
-            // White form section overlapping the hero
+        // 2. Main Content Card
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.68f)
+                .align(Alignment.BottomCenter)
+                .graphicsLayer {
+                    translationY = cardOffsetY.value
+                    alpha = cardAlpha.value
+                },
+            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+            color = Color.White,
+            shadowElevation = 16.dp
+        ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(0.3f)
-                    .graphicsLayer {
-                        alpha = formAlpha.value
-                        translationY = formOffsetY.value
-                    }
-                    .background(
-                        Color.White,
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-                    )
-                    .padding(horizontal = 32.dp, vertical = 28.dp),
-                horizontalAlignment = Alignment.Start
+                    .fillMaxSize()
+                    .padding(horizontal = 32.dp, vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Ingresar placa",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
+                    text = "Tu esfuerzo merece\nrespaldo",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
                     color = Brand900,
-                    textAlign = TextAlign.Start
+                    textAlign = TextAlign.Center,
+                    lineHeight = 34.sp
                 )
-                Spacer(modifier = Modifier.height(16.dp))
-//                Text(
-//                    text = "Ingresa la placa de tu mototaxi",
-//                    style = MaterialTheme.typography.bodyMedium,
-//                    color = NeutralGray500,
-//                    textAlign = TextAlign.Center
-//                )
-//                Spacer(modifier = Modifier.height(32.dp))
 
-                // Plate input field
-                val isValid = uiState.isButtonEnabled && uiState.fieldError == null
-                val isError = uiState.fieldError != null
-                val borderColor = when {
-                    isError -> ErrorDark
-                    isValid -> SuccessDark
-                    isFocused -> Brand400
-                    else -> NeutralGray300
-                }
-                val borderWidth = if (isFocused || isValid || isError) 2.dp else 1.5.dp
+                Spacer(modifier = Modifier.height(12.dp))
 
-                OutlinedTextField(
-                    value = uiState.plateInput,
-                    onValueChange = onPlateChanged,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .onFocusChanged { isFocused = it.isFocused },
-                    placeholder = {
-                        Text(
-                            text = "ABC123",
-                            color = NeutralGray500
-                        )
-                    },
-                    leadingIcon = {
-                        Image(
-                            painter = painterResource(Res.drawable.license_plate),
-                            contentDescription = "License plate icon",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    },
-                    trailingIcon = {
-                        if (isValid) {
-                            Text(
-                                text = "✓",
-                                color = SuccessDark,
-                                fontWeight = FontWeight.Bold
-                            )
-                        } else if (isError) {
-                            Text(
-                                text = "✗",
-                                color = ErrorDark,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    },
-                    isError = isError,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Characters,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
+                Text(
+                    text = "Ingresa la placa de tu mototaxi",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NeutralGray500
+                )
+
+                Spacer(modifier = Modifier.height(40.dp))
+
+                // Input Section
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "PLACA DEL VEHÍCULO",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Gray,
+                        letterSpacing = 0.05.em
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = uiState.plateInput,
+                        onValueChange = onPlateChanged,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(60.dp)
+                            .onFocusChanged { isFocused = it.isFocused },
+                        placeholder = {
+                            Text(text = "Ej: ABC123", color = Color.Gray.copy(alpha = 0.5f))
+                        },
+                        leadingIcon = {
+                            Surface(
+                                modifier = Modifier.padding(start = 12.dp).size(28.dp),
+                                shape = RoundedCornerShape(6.dp),
+                                color = Brand600
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("123", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Characters,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = {
                             focusManager.clearFocus()
                             onLoginClicked()
-                        }
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = borderColor,
-                        unfocusedBorderColor = borderColor,
-                        errorBorderColor = ErrorDark,
-                        focusedContainerColor = if (isFocused) Brand50 else NeutralGray100,
-                        unfocusedContainerColor = NeutralGray100,
-                        errorContainerColor = Color(0xFFFFF5F5)
-                    )
-                )
-
-                // Field error message
-                if (uiState.fieldError != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = uiState.fieldError,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ErrorDark,
-                        modifier = Modifier.fillMaxWidth()
+                        }),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Brand600,
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedContainerColor = Brand50,
+                            unfocusedContainerColor = Brand50,
+                            cursorColor = Brand600
+                        )
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-                // Login button
+                // Action Button
+                val gradient = Brush.horizontalGradient(listOf(Brand600, Brand700))
                 Button(
                     onClick = {
                         focusManager.clearFocus()
@@ -309,30 +272,66 @@ fun LoginContent(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
-                        .graphicsLayer {
-                            alpha = buttonAlpha.value
-                            scaleX = buttonScale.value
-                            scaleY = buttonScale.value
-                        },
+                        .height(58.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(gradient),
                     enabled = uiState.isButtonEnabled && !uiState.isLoading,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Brand600,
+                        containerColor = Color.Transparent,
+                        disabledContainerColor = Brand600.copy(alpha = 0.5f)
                     )
                 ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = if (uiState.isLoading) "CARGANDO..." else "INGRESAR",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            letterSpacing = 1.sp
+                        )
+                        if (!uiState.isLoading) {
+                            Spacer(Modifier.width(8.dp))
+                            Text("→", color = Color.White, fontSize = 20.sp)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Footer links
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(text = "¿No estás registrado? ", fontSize = 14.sp, color = Color.Gray)
                     Text(
-                        text = if (uiState.isLoading) "CARGANDO..." else "Ingresar",
-                        style = MaterialTheme.typography.labelLarge,
+                        text = "Únete a la flota",
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Brand600,
+                        modifier = Modifier.clickable { 
+                            uriHandler.openUri("https://www.facebook.com/profile.php?id=61581656594339")
+                        }
                     )
                 }
 
+                Spacer(modifier = Modifier.weight(1f))
+
+                // Value Props Footer
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FeatureItem(resource = Res.drawable.secure, label = "SEGURO")
+                    FeatureItem(resource = Res.drawable.guaranteed, label = "OFICIAL")
+                    FeatureItem(resource = Res.drawable.dashboard, label = "RÁPIDO")
+                }
             }
         }
 
-        // Loading overlay
+        // Overlays
         LoadingOverlay(
             isVisible = uiState.isLoading,
             message = "VERIFICANDO PLACA"
@@ -352,6 +351,33 @@ fun LoginContent(
     }
 }
 
+@Composable
+private fun FeatureItem(resource: DrawableResource, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(
+            modifier = Modifier.size(44.dp),
+            shape = CircleShape,
+            color = Brand50
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Image(
+                    painter = painterResource(resource),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    contentScale = ContentScale.FillBounds,
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Brand600)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.Gray
+        )
+    }
+}
 
 @Preview
 @Composable
@@ -378,20 +404,6 @@ private fun PreviewLoginScreenWithPlate() {
 
 @Preview
 @Composable
-private fun PreviewLoginScreenError() {
-    MototaxiTheme {
-        LoginContent(
-            uiState = LoginViewModel.LoginUiState(
-                plateInput = "AB",
-                fieldError = "Formato de placa inválido"
-            ),
-            showGlobalError = null
-        )
-    }
-}
-
-@Preview
-@Composable
 private fun PreviewLoginScreenLoading() {
     MototaxiTheme {
         LoginContent(
@@ -400,20 +412,6 @@ private fun PreviewLoginScreenLoading() {
                 isButtonEnabled = true,
                 isLoading = true
             )
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun PreviewLoginScreenGlobalError() {
-    MototaxiTheme {
-        LoginContent(
-            uiState = LoginViewModel.LoginUiState(
-                plateInput = "ABC123",
-                isButtonEnabled = true
-            ),
-            showGlobalError = "No se pudo conectar al servidor"
         )
     }
 }

@@ -167,20 +167,14 @@ fun DocumentsContent(
             message = state.message,
             onRetry = onRetry
         )
+
         is UiState.Success -> {
             if (state.data.isEmpty()) {
                 DocumentsEmptyState()
             } else {
-                Column(modifier = Modifier.fillMaxSize().background(NeutralWhite)) {
-                    // Header over the documents
-                    AppHeader(
-                        customerName = customerName,
-                        onNotificationsClick = onNavigateToNotifications,
-                        onProfileClick = onNavigateToProfile,
-                        isDark = true
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
+                Column(
+                    modifier = Modifier.fillMaxSize().background(NeutralWhite).padding(top = 48.dp)
+                ) {
 
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -197,7 +191,7 @@ fun DocumentsContent(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Documentos del vehiculo",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = Brand800
                         )
@@ -212,6 +206,7 @@ fun DocumentsContent(
                 }
             }
         }
+
         is UiState.Idle -> {}
     }
 }
@@ -247,7 +242,7 @@ private fun DocumentCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(containerColor = NeutralWhite)
     ) {
-        Column (
+        Column(
             modifier = Modifier.padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -284,7 +279,10 @@ private fun DocumentCard(
                     OutlinedButton(
                         onClick = { onDownload(document) },
                         shape = RoundedCornerShape(32.dp),
-                        border = BorderStroke(1.dp, Color.Transparent), // 👈 your custom border color
+                        border = BorderStroke(
+                            1.dp,
+                            Color.Transparent
+                        ), // 👈 your custom border color
                         modifier = Modifier.height(32.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = NeutralBlack

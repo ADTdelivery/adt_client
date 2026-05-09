@@ -1,6 +1,7 @@
 package com.adt.adtclient
 
 import adtclient.composeapp.generated.resources.Res
+import adtclient.composeapp.generated.resources.account
 import adtclient.composeapp.generated.resources.google_docs
 import adtclient.composeapp.generated.resources.limited_offer
 import adtclient.composeapp.generated.resources.money_bag
@@ -79,7 +80,7 @@ private val pillTabs = listOf(
     PillTab(route = NavRoutes.HOME, icon = Res.drawable.money_bag, label = "Préstamo"),
     PillTab(route = NavRoutes.DOCUMENTS, icon = Res.drawable.google_docs, label = "Vehículo"),
     PillTab(route = NavRoutes.PROMOTIONS, icon = Res.drawable.limited_offer, label = "Promos"),
-    PillTab(route = NavRoutes.PROFILE, icon = Res.drawable.settings, label = "Perfil")
+    PillTab(route = NavRoutes.PROFILE, icon = Res.drawable.account, label = "Perfil")
 )
 
 @Composable

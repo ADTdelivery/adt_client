@@ -250,11 +250,11 @@ private fun LoanContent(
                         color = NeutralWhite
                     )
 
-                    Text(
-                        text = "Pago: ${loan.paymentType.replaceFirstChar { c -> c.uppercase() }}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NeutralWhite.copy(alpha = 0.85f)
-                    )
+//                    Text(
+//                        text = "Pago: ${loan.paymentType.replaceFirstChar { c -> c.uppercase() }}",
+//                        style = MaterialTheme.typography.bodySmall,
+//                        color = NeutralWhite.copy(alpha = 0.85f)
+//                    )
 
                     Spacer(Modifier.height(24.dp))
                     // ── PROGRESS BAR ──
@@ -385,7 +385,7 @@ private fun LoanContent(
                         Text(
                             text = "Atención al cliente",
                             style = MaterialTheme.typography.labelLarge,
-                            color = PurpleDark
+                            color = Brand400
                         )
                     }
                 }
