@@ -5,6 +5,7 @@ import adtclient.composeapp.generated.resources.google_docs
 import adtclient.composeapp.generated.resources.limited_offer
 import adtclient.composeapp.generated.resources.money_bag
 import adtclient.composeapp.generated.resources.wrench
+import adtclient.composeapp.generated.resources.settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,6 +56,7 @@ object NavRoutes {
     // upload is a standalone route; we pass the number via savedStateHandle
     const val UPLOAD = "upload"
     const val DOCUMENTS = "documents"
+    const val VEHICLE_DOCUMENTS = "vehicle_documents"
     const val NOTIFICATIONS = "notifications"
     const val PROMOTIONS = "promotions"
     const val PROFILE = "profile"
@@ -62,12 +64,12 @@ object NavRoutes {
     const val CREATE_MAINTENANCE = "create_maintenance"
 }
 
-// Bottom tabs: Préstamo, Docs, Mantenimiento, Promos (Avisos & Perfil moved to header)
+// Bottom tabs: Préstamo, Vehículo, Promos, Perfil
 private val bottomTabs = listOf(
     NavRoutes.HOME,
     NavRoutes.DOCUMENTS,
-    NavRoutes.MAINTENANCE,
-    NavRoutes.PROMOTIONS
+    NavRoutes.PROMOTIONS,
+    NavRoutes.PROFILE
 )
 
 // All screens that show the bottom bar (including header-only destinations)
@@ -75,9 +77,9 @@ private val mainScreens = bottomTabs
 
 private val pillTabs = listOf(
     PillTab(route = NavRoutes.HOME, icon = Res.drawable.money_bag, label = "Préstamo"),
-    PillTab(route = NavRoutes.DOCUMENTS, icon = Res.drawable.google_docs, label = "Docs"),
-    PillTab(route = NavRoutes.MAINTENANCE, icon = Res.drawable.wrench, label = "Mantenimiento"),
-    PillTab(route = NavRoutes.PROMOTIONS, icon = Res.drawable.limited_offer, label = "Promos")
+    PillTab(route = NavRoutes.DOCUMENTS, icon = Res.drawable.google_docs, label = "Vehículo"),
+    PillTab(route = NavRoutes.PROMOTIONS, icon = Res.drawable.limited_offer, label = "Promos"),
+    PillTab(route = NavRoutes.PROFILE, icon = Res.drawable.settings, label = "Perfil")
 )
 
 @Composable
@@ -205,6 +207,21 @@ fun App() {
                 }
 
                 composable(NavRoutes.DOCUMENTS) {
+                    val sessionManager = koinInject<SessionManager>()
+                    com.adt.adtclient.feature.documents.presentation.MiVehiculoScreen(
+                        customerName = sessionManager.getCustomerName(),
+                        onNotificationsClick = navigateToNotifications,
+                        onProfileClick = navigateToProfile,
+                        onDocumentosClick = {
+                            navController.navigate(NavRoutes.VEHICLE_DOCUMENTS)
+                        },
+                        onMantenimientoTVSClick = {
+                            navController.navigate(NavRoutes.MAINTENANCE)
+                        }
+                    )
+                }
+
+                composable(NavRoutes.VEHICLE_DOCUMENTS) {
                     val viewModel = koinViewModel<DocumentsViewModel>()
                     val platformActions = koinInject<PlatformActions>()
                     val sessionManager = koinInject<SessionManager>()
@@ -218,7 +235,8 @@ fun App() {
                         },
                         customerName = sessionManager.getCustomerName(),
                         onNavigateToNotifications = navigateToNotifications,
-                        onNavigateToProfile = navigateToProfile
+                        onNavigateToProfile = navigateToProfile,
+                        onBack = { navController.popBackStack() }
                     )
                 }
 
@@ -235,6 +253,7 @@ fun App() {
                          customerName = sessionManager.getCustomerName(),
                          onNavigateToNotifications = navigateToNotifications,
                          onNavigateToProfile = navigateToProfile,
+                         onBack = { navController.popBackStack() },
                          onOpenCreateMaintenance = {
                              try {
                                  navController.navigate(NavRoutes.CREATE_MAINTENANCE) {

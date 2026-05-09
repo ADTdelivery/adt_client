@@ -2,6 +2,7 @@ package com.adt.adtclient.feature.maintenance.presentation
 
 import adtclient.composeapp.generated.resources.Res
 import adtclient.composeapp.generated.resources.speed
+import adtclient.composeapp.generated.resources.left_arrow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,6 +56,7 @@ fun MaintenanceScreen(
     customerName: String,
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
+    onBack: () -> Unit,
     onOpenCreateMaintenance: () -> Unit = {}
 ) {
     val viewModel: MaintenanceViewModel = koinViewModel()
@@ -74,7 +76,21 @@ fun MaintenanceScreen(
         )
 
         // Title + 'Nuevo' button always visible
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(
+                painter = painterResource(Res.drawable.left_arrow),
+                contentDescription = "Regresar",
+                modifier = Modifier
+                    .size(24.dp)
+                    .clickable { onBack() }
+                    .padding(4.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Mantenimiento",
                 style = MaterialTheme.typography.titleMedium,
@@ -237,7 +253,21 @@ private fun MaintenanceScreenPreview() {
         )
 
         // Title + 'Nuevo' button always visible
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(
+                painter = painterResource(Res.drawable.left_arrow),
+                contentDescription = "Regresar",
+                modifier = Modifier
+                    .size(24.dp)
+                    .clickable { /* Back */ }
+                    .padding(4.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Mantenimiento",
                 style = MaterialTheme.typography.titleMedium,

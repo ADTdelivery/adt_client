@@ -1,13 +1,19 @@
 package com.adt.adtclient.feature.documents.presentation
 
 import adtclient.composeapp.generated.resources.Res
+import adtclient.composeapp.generated.resources.document_vehicle
 import adtclient.composeapp.generated.resources.down_arrow
 import adtclient.composeapp.generated.resources.download
+import adtclient.composeapp.generated.resources.folder
 import adtclient.composeapp.generated.resources.icon_document
 import adtclient.composeapp.generated.resources.icon_photo
+import adtclient.composeapp.generated.resources.left_arrow
+import adtclient.composeapp.generated.resources.settings
+import adtclient.composeapp.generated.resources.transport
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,6 +69,18 @@ import androidx.compose.ui.layout.ContentScale
 import com.adt.adtclient.core.ui.components.AppHeader
 import com.adt.adtclient.core.ui.theme.NeutralBlack
 import com.adt.adtclient.core.ui.theme.PurpleDark900
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import com.adt.adtclient.core.ui.theme.NeutralGray100
+import com.adt.adtclient.core.ui.theme.PurpleDark
+import org.jetbrains.compose.resources.DrawableResource
 
 @Composable
 fun DocumentsScreen(
@@ -71,6 +90,7 @@ fun DocumentsScreen(
     customerName: String,
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
+    onBack: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -124,7 +144,8 @@ fun DocumentsScreen(
         },
         customerName = customerName,
         onNavigateToNotifications = onNavigateToNotifications,
-        onNavigateToProfile = onNavigateToProfile
+        onNavigateToProfile = onNavigateToProfile,
+        onBack = onBack
     )
 }
 
@@ -137,6 +158,7 @@ fun DocumentsContent(
     customerName: String,
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
+    onBack: () -> Unit,
 ) {
     when (val state = uiState) {
         is UiState.Loading -> LoadingOverlay(isVisible = true, message = "CARGANDO DOCUMENTOS")
@@ -160,13 +182,26 @@ fun DocumentsContent(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Text(
-                        text = "Documentos del vehiculo",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Brand800,
-                        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(
+                            painter = painterResource(Res.drawable.left_arrow),
+                            contentDescription = "Regresar",
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clickable { onBack() }
+                                .padding(4.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Documentos del vehiculo",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Brand800
+                        )
+                    }
 
                     DocumentsList(
                         modifier = Modifier.fillMaxSize(),
@@ -297,6 +332,244 @@ private fun DocumentsEmptyState() {
     }
 }
 
+@Composable
+fun MiVehiculoScreen(
+    customerName: String,
+    onNotificationsClick: () -> Unit,
+    onProfileClick: () -> Unit,
+    onDocumentosClick: () -> Unit,
+    onMantenimientoTVSClick: () -> Unit
+) {
+    val Purple = PurpleDark
+
+    Scaffold(
+        containerColor = Color(0xFFF5F4F8),
+        topBar = {
+            AppHeader(
+                customerName = customerName,
+                onNotificationsClick = onNotificationsClick,
+                onProfileClick = onProfileClick,
+                isDark = true
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(padding)
+        ) {
+
+            // ── Header Card ──────────────────────────────────────────
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .background(Purple)
+                    .padding(24.dp)
+            ) {
+                // Moto decorativa difuminada al fondo
+//                Text(
+//                    text = "🏍",
+//                    fontSize = 100.sp,
+//                    modifier = Modifier
+//                        .align(Alignment.CenterEnd)
+//                        .offset(x = 24.dp)
+//                        .alpha(0.15f)
+//                )
+                Image(
+                    painter = painterResource(Res.drawable.transport),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(120.dp)
+                        .align(Alignment.CenterEnd)
+                        .offset(x = 54.dp)
+                        .alpha(0.15f)
+                )
+                Column(
+                    modifier = Modifier.align(Alignment.BottomStart)
+                ) {
+                    Text(
+                        "Mi Vehículo",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Control total y seguimiento de tu\nmotocicleta TVS.",
+                        fontSize = 14.sp,
+                        color = Color.White.copy(alpha = 0.85f),
+                        lineHeight = 20.sp
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+
+            // ── Sección label ─────────────────────────────────────────
+            Text(
+                "ACCIONES PRINCIPALES",
+                modifier = Modifier.padding(horizontal = 16.dp),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.Gray,
+                letterSpacing = 0.08.em
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            // ── Items ─────────────────────────────────────────────────
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // 1. Documentos del Vehículo
+                AccionItem(
+                    drawable = Res.drawable.document_vehicle,
+                    title = "Documentos del Vehículo",
+                    subtitle = "SOAT, Tarjeta de Propiedad y más",
+                    enabled = true,
+                    onClick = onDocumentosClick
+                )
+
+                // 2. Registrar Mantenimiento TVS
+                AccionItem(
+                    drawable = Res.drawable.settings,
+                    title = "Registrar Mantenimiento TVS",
+                    subtitle = "Historial técnico oficial",
+                    enabled = true,
+                    onClick = onMantenimientoTVSClick
+                )
+
+                // 3. Registrar Papeletas (pendiente)
+                AccionItem(
+                    drawable = Res.drawable.folder,
+                    title = "Registrar Papeletas",
+                    subtitle = "Consulta de infracciones y multas",
+                    enabled = false,
+                    proximamente = true,
+                    onClick = {}
+                )
+
+                // 4. Mantenimiento en Taller ADT (pendiente)
+//                AccionItem(
+//                    iconEmoji = "🧰",
+//                    title = "Mantenimiento en Taller ADT",
+//                    subtitle = "Servicios autorizados multimarca",
+//                    enabled = false,
+//                    proximamente = true,
+//                    onClick = {}
+//                )
+            }
+
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+fun AccionItem(
+    drawable: DrawableResource,
+    title: String,
+    subtitle: String,
+    enabled: Boolean,
+    proximamente: Boolean = false,
+    onClick: () -> Unit
+) {
+    val Purple = Color(0xFF6D3BD9)
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.55f)
+            .then(
+                if (enabled) Modifier.clickable(onClick = onClick)
+                else Modifier
+            ),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        border = BorderStroke(0.5.dp, Color(0xFF111827).copy(alpha = 0.08f))
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Icono
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Purple.copy(alpha = 0.10f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(drawable),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            // Texto
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = title,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFF111827)
+                    )
+                    if (proximamente) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Purple.copy(alpha = 0.10f)
+                        ) {
+                            Text(
+                                "PRÓXIMAMENTE",
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Purple,
+                                letterSpacing = 0.04.em
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    color = Color.Gray,
+                    lineHeight = 16.sp
+                )
+            }
+
+            // Chevron
+            Text(
+                text = "›",
+                fontSize = 20.sp,
+                color = if (enabled) Color.Gray else Color.LightGray
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewMiVehiculo() {
+    MiVehiculoScreen(
+        customerName = "Juan Perez",
+        onNotificationsClick = {},
+        onProfileClick = {},
+        onDocumentosClick = {},
+        onMantenimientoTVSClick = {}
+    )
+}
+
 // --- Preview with hoisted state ---
 @Preview(showBackground = true)
 @Composable
@@ -341,6 +614,7 @@ fun PreviewDocumentsContent() {
         onDownload = { /* show toast in real app */ },
         customerName = "Juan Pérez",
         onNavigateToNotifications = {},
-        onNavigateToProfile = {}
+        onNavigateToProfile = {},
+        onBack = {}
     )
 }
