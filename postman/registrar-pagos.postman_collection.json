@@ -1,0 +1,45 @@
+{
+  "info": {
+    "name": "ADT - Registrar pagos",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Requests para POST /api/v1/pagos/registrar con body actualizado de comprobante[] e identificador por cuota."
+  },
+  "item": [
+    {
+      "name": "Registrar pago - body nuevo (referencia)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer TU_TOKEN_AQUI" },
+          { "key": "Content-Type", "value": "text/plain" },
+          { "key": "Cookie", "value": "session_id=76040f32d47b4011535996b97bd2b8754bda0d42" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"creditoId\": \"cred-001\",\n  \"comprobante\": [\n    {\n      \"numero_operacion\": \"REC-001\",\n      \"image\": \"BASE64_IMAGEN_1\"\n    }\n  ],\n  \"montoTotal\": 450.00,\n  \"cuotas\": [\n    {\n      \"cuotaId\": \"C-003\",\n      \"montoCuota\": 450.00,\n      \"montoMora\": 0.00,\n      \"montoPagado\": 450.00,\n      \"estadoPago\": \"PAGADO\",\n      \"numeroOperacionCuota\": \"REC-001\"\n    }\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/pagos/registrar"
+      }
+    },
+    {
+      "name": "Registrar pago - multiple comprobantes",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer TU_TOKEN_AQUI" },
+          { "key": "Content-Type", "value": "text/plain" },
+          { "key": "Cookie", "value": "session_id=76040f32d47b4011535996b97bd2b8754bda0d42" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"creditoId\": \"cred-001\",\n  \"comprobante\": [\n    {\n      \"numero_operacion\": \"REC-100\",\n      \"image\": \"BASE64_IMAGEN_1\"\n    },\n    {\n      \"numero_operacion\": \"REC-101\",\n      \"image\": \"BASE64_IMAGEN_2\"\n    }\n  ],\n  \"montoTotal\": 620.00,\n  \"comentario\": \"Pago con dos comprobantes\",\n  \"cuotas\": [\n    {\n      \"cuotaId\": \"C-003\",\n      \"montoCuota\": 450.00,\n      \"montoMora\": 45.00,\n      \"montoPagado\": 495.00,\n      \"estadoPago\": \"PAGADO\",\n      \"numeroOperacionCuota\": \"REC-100\"\n    },\n    {\n      \"cuotaId\": \"C-004\",\n      \"montoCuota\": 450.00,\n      \"montoMora\": 0.00,\n      \"montoPagado\": 125.00,\n      \"estadoPago\": \"PARCIAL\",\n      \"numeroOperacionCuota\": \"REC-100\"\n    }\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/pagos/registrar"
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8069" }
+  ]
+}
+

@@ -35,6 +35,7 @@ import com.adt.adtclient.feature.documents.presentation.DocumentsViewModel
 import com.adt.adtclient.feature.loan.presentation.home.LoanScreen
 import com.adt.adtclient.feature.loan.presentation.home.LoanViewModel
 import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentScreen
+import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentViewModel
 import com.adt.adtclient.feature.notifications.presentation.NotificationsScreen
 import com.adt.adtclient.feature.notifications.presentation.NotificationsViewModel
 import com.adt.adtclient.feature.promotions.presentation.PromotionsScreen
@@ -173,33 +174,29 @@ fun App() {
                         },
                         onNavigateToNotifications = navigateToNotifications,
                         onNavigateToProfile = navigateToProfile,
-                        onOpenUpload = { installment ->
-                            navController.currentBackStackEntry?.savedStateHandle?.set("uploadNumber", installment.number)
+                        onOpenUpload = {
                             navController.navigate(NavRoutes.UPLOAD)
                         },
                     )
                 }
 
                 composable(NavRoutes.UPLOAD) {
-                    val number = navController.previousBackStackEntry?.savedStateHandle?.get<Int>("uploadNumber")
                      val loanVm = koinViewModel<LoanViewModel>()
+                     val uploadVm = koinViewModel<UploadDocumentViewModel>()
                      val loanState by loanVm.uiState.collectAsStateWithLifecycle()
                      val platformActions = koinInject<PlatformActions>()
 
                      when (val s = loanState) {
                          is com.adt.adtclient.core.ui.UiState.Success -> {
                              val loan = s.data
-                             val inst = loan.installments.firstOrNull { it.number == number }
-                             if (inst != null) {
-                                 UploadDocumentScreen(
-                                     installment = inst,
-                                     onBack = { navController.popBackStack() },
-                                     platformActions = platformActions,
-                                     onUpload = { _, _ -> /* handled by viewModel */ },
-                                 )
-                             } else {
-                                 ErrorFullScreen(title = "Error", message = "Cuota no encontrada", onRetry = { navController.popBackStack() })
-                             }
+                             UploadDocumentScreen(
+                                 installments = loan.installments,
+                                 creditoId = loan.id,
+                                 onBack = { navController.popBackStack() },
+                                 platformActions = platformActions,
+                                 uploadViewModel = uploadVm,
+                                 onUpload = { _, _ -> /* handled by viewModel */ },
+                             )
                          }
                          is com.adt.adtclient.core.ui.UiState.Loading -> LoadingOverlay(isVisible = true, message = "CARGANDO...")
                          is com.adt.adtclient.core.ui.UiState.Error -> ErrorFullScreen(title = "Error", message = s.message, onRetry = {})

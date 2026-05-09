@@ -24,11 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.adt.adtclient.core.ui.theme.Brand400
 import com.adt.adtclient.core.ui.theme.Brand800
 import com.adt.adtclient.core.ui.theme.NeutralGray200
 import com.adt.adtclient.core.ui.theme.NeutralGray500
+import com.adt.adtclient.core.ui.theme.NeutralWhite
 import com.adt.adtclient.core.ui.theme.SuccessDark
 
 /**
@@ -38,10 +40,8 @@ import com.adt.adtclient.core.ui.theme.SuccessDark
 @Composable
 fun LoanProgressBar(
     percentage: Double,
-    paidAmount: Double,
-    totalDebt: Double,
-    currency: String,
-    isFullyPaid: Boolean,
+    paidAmount: Int,
+    totalDebt: Int,
     modifier: Modifier = Modifier
 ) {
     var animationTriggered by remember { mutableStateOf(false) }
@@ -53,7 +53,7 @@ fun LoanProgressBar(
 
     LaunchedEffect(Unit) { animationTriggered = true }
 
-    val barColor = if (isFullyPaid) SuccessDark else Brand400
+    val barColor = SuccessDark
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -64,13 +64,13 @@ fun LoanProgressBar(
                 text = "Progreso del préstamo",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
-                color = Brand800
+                color = NeutralWhite
             )
             Text(
                 text = "${percentage.toInt()}%",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
-                color = Brand400
+                color = NeutralWhite
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -98,14 +98,14 @@ fun LoanProgressBar(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "$currency ${formatAmount(paidAmount)} pagado",
+                text = "$paidAmount cuota(s)",
                 style = MaterialTheme.typography.labelSmall,
-                color = NeutralGray500
+                color = NeutralWhite
             )
             Text(
-                text = "$currency ${formatAmount(totalDebt)} total",
+                text = "$totalDebt cuotas",
                 style = MaterialTheme.typography.labelSmall,
-                color = NeutralGray500
+                color = NeutralWhite
             )
         }
     }
@@ -122,4 +122,15 @@ internal fun formatAmount(amount: Double): String {
         }
     }
     return if (decPart > 0) "$formatted.${decPart.toString().padStart(2, '0')}" else formatted
+}
+
+
+@Preview
+@Composable fun LoanProgressBarPreview() {
+    LoanProgressBar(
+        percentage = 75.0,
+        paidAmount = 7,
+        totalDebt = 100,
+        modifier = Modifier.padding(16.dp)
+    )
 }

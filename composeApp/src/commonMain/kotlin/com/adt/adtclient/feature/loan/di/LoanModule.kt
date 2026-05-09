@@ -19,5 +19,5 @@ val loanModule = module {
     single<InstallmentRepository> { InstallmentRepositoryImpl(get()) }
 
     viewModel { LoanViewModel(get(), get()) }
-    viewModel { UploadDocumentViewModel(get(), get()) }
+    viewModel { UploadDocumentViewModel(get()) }
 }

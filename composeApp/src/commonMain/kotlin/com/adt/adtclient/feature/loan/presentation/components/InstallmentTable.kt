@@ -5,31 +5,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.adt.adtclient.domain.model.Installment
+import com.adt.adtclient.domain.model.InstallmentStatus
 
 /**
  * Installment list with card-style items.
- * Shows all installments in original order.
+ * Shows only pending and overdue installments.
  */
 @Composable
 fun InstallmentTable(
     installments: List<Installment>,
     currency: String,
-    modifier: Modifier = Modifier,
-    onInstallmentClick: (Installment) -> Unit = {}
+    modifier: Modifier = Modifier
 ) {
+    val pendingInstallments = installments.filter {
+        it.status == InstallmentStatus.PENDING || it.status == InstallmentStatus.OVERDUE
+    }
+
     Column(
         modifier = modifier.fillMaxWidth()
     ) {
-        installments.forEachIndexed { index, installment ->
+        pendingInstallments.forEachIndexed { index, installment ->
             InstallmentCard(
                 installment,
                 index,
                 currency,
-                index == installments.lastIndex,
+                index == pendingInstallments.lastIndex,
                 Modifier
-            ) {
-                onInstallmentClick(installment)
-            }
+            )
         }
     }
 }

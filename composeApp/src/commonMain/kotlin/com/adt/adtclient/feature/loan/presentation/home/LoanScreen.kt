@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -50,7 +51,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adt.adtclient.core.platform.PlatformActions
 import com.adt.adtclient.core.ui.UiState
@@ -75,8 +75,6 @@ import com.adt.adtclient.feature.loan.presentation.components.LoanProgressBar
 import com.adt.adtclient.feature.loan.presentation.components.formatAmount
 import com.adt.adtclient.feature.loan.presentation.payment.PaymentBottomSheet
 import com.adt.adtclient.feature.loan.presentation.support.SupportBottomSheet
-import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentScreen
-import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentViewModel
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -89,7 +87,7 @@ fun LoanScreen(
     onNavigateToLogin: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
-    onOpenUpload: (com.adt.adtclient.domain.model.Installment) -> Unit
+    onOpenUpload: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -144,12 +142,11 @@ private fun LoanContent(
     onNavigateToProfile: () -> Unit,
     onRetry: () -> Unit,
     isRefreshing: Boolean,
-    onOpenUpload: (com.adt.adtclient.domain.model.Installment) -> Unit
+    onOpenUpload: () -> Unit
 ) {
     val scrollState = rememberScrollState()
     var showPaymentSheet by remember { mutableStateOf(false) }
     var showSupportSheet by remember { mutableStateOf(false) }
-    var showUploadFor by remember { mutableStateOf<Installment?>(null) }
 
     Column(
         modifier = Modifier
@@ -197,7 +194,8 @@ private fun LoanContent(
                 .verticalScroll(scrollState)
         ) {
             // Pull indicator area
-            val indicatorHeight: Dp = with(density) { (((pull.coerceAtMost(threshold) / threshold) * 56f)).toDp() }
+            val indicatorHeight: Dp =
+                with(density) { (((pull.coerceAtMost(threshold) / threshold) * 56f)).toDp() }
             AnimatedVisibility(visible = pull > 0f || isRefreshing) {
                 Box(
                     modifier = Modifier
@@ -242,86 +240,95 @@ private fun LoanContent(
                     Image(
                         painter = painterResource(Res.drawable.deluxe),
                         contentDescription = "Moto",
-                        modifier = Modifier.size(120.dp)
+                        modifier = Modifier.size(90.dp)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "${loan.currency} ${formatAmount(loan.totalDebt)}",
-                        style = MaterialTheme.typography.headlineLarge,
+                        text = loan.plate,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = NeutralWhite
                     )
 
-                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = "Pago: ${loan.paymentType.replaceFirstChar { c -> c.uppercase() }}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NeutralWhite.copy(alpha = 0.85f)
+                    )
 
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = NeutralBlack.copy(alpha = 0.15f)
-                        ),
-                        shape = RoundedCornerShape(36.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            BalanceCard(
-                                icon = Res.drawable.up_arrow,
-                                title = "Pagado",
-                                amount = "${loan.currency} ${formatAmount(loan.paidAmount)}"
-                            )
-                            Spacer(Modifier.width(48.dp))
-                            Box(
-                                modifier = Modifier.height(35.dp).width(1.dp)
-                                    .background(NeutralWhite.copy(alpha = 0.15f))
-                            )
-                            Spacer(Modifier.width(48.dp))
-                            BalanceCard(
-                                icon = Res.drawable.down_arrow,
-                                title = "Pendiente",
-                                amount = "${loan.currency} ${formatAmount(loan.pendingAmount)}"
-                            )
-                            Spacer(Modifier.width(8.dp))
-                        }
-                    }
+                    Spacer(Modifier.height(24.dp))
+                    // ── PROGRESS BAR ──
+                    LoanProgressBar(
+                        percentage = loan.paidPercentage,
+                        paidAmount = loan.cuotasPagadas,
+                        totalDebt = loan.cuotaTotal,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
 
                     Spacer(Modifier.height(24.dp))
                 }
             }
 
-            // ── METRIC CARDS (Pendiente | Pagado) ──
-//            Row(
-//                modifier = Modifier
-//                    .fillMaxWidth()
-//                    .padding(horizontal = 16.dp),
-//                horizontalArrangement = Arrangement.spacedBy(12.dp)
-//            ) {
-//                LoanMetricCard(
-//                    label = "PENDIENTE",
-//                    amount = "${loan.currency} ${formatAmount(loan.pendingAmount)}",
-//                    color = ErrorDark,
-//                    modifier = Modifier.weight(1f)
-//                )
-//                LoanMetricCard(
-//                    label = "PAGADO",
-//                    amount = "${loan.currency} ${formatAmount(loan.paidAmount)}",
-//                    color = SuccessDark,
-//                    modifier = Modifier.weight(1f)
-//                )
-//            }
-
             Spacer(modifier = Modifier.height(20.dp))
 
+            Card(
+                elevation = CardDefaults.cardElevation(4.dp),
+                modifier = Modifier.padding(horizontal = 8.dp),
+                colors = CardDefaults.cardColors(NeutralWhite),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                ) {
+                    Text(
+                        "Pago ${loan.paymentType}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = NeutralBlack
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text("Cuotas retrasadas", style = MaterialTheme.typography.bodyMedium, color = NeutralBlack)
+                            Text("Cuota actual", style = MaterialTheme.typography.bodyMedium, color = NeutralBlack)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("Total", style = MaterialTheme.typography.bodyMedium, color = NeutralBlack)
+                        }
+                        Column(
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            Text("S/ ${formatAmount(loan.montoCuotasRetrasadas)}", style = MaterialTheme.typography.bodyMedium, color = NeutralBlack)
+                            Text("S/ ${formatAmount(loan.montoCuotaPendiente)}", style = MaterialTheme.typography.bodyMedium, color = NeutralBlack)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("S/ ${formatAmount(loan.totalPendienteCobrar)}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = NeutralBlack)
+                        }
+                    }
+                    Spacer(
+                        modifier = Modifier.height(16.dp)
+                    )
+                    Button(
+                        onClick = { onOpenUpload() },
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Brand400
+                        )
+                    ) {
+                        Text(
+                            text = "Pagar",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
 
-            // ── PROGRESS BAR ──
-            LoanProgressBar(
-                percentage = loan.paidPercentage,
-                paidAmount = loan.paidAmount,
-                totalDebt = loan.totalDebt,
-                currency = loan.currency,
-                isFullyPaid = loan.isFullyPaid,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
+            Spacer(modifier = Modifier.height(16.dp))
 
             // ── STICKY BOTTOM BUTTONS ──
             Row(
@@ -332,59 +339,80 @@ private fun LoanContent(
             ) {
                 // Hide "Pagar Cuota" if fully paid
                 if (!loan.isFullyPaid) {
-                    Button(
+                    Card(
                         onClick = { showPaymentSheet = true },
                         modifier = Modifier
                             .weight(1f)
                             .height(52.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Brand400
-                        )
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color.White
+                        ),
+//                        border = BorderStroke(1.dp, Brand400),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                     ) {
-                        Text(
-                            text = "Cuenta Autorizada",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            Text(
+                                text = "Cuenta Autorizada",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Brand400
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                OutlinedButton(
+
+                Card(
                     onClick = { showSupportSheet = true },
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color.White
+                    ),
+                    //border = BorderStroke(1.dp, PurpleDark),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
-                    Text(
-                        text = "Atención al cliente",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = PurpleDark
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Text(
+                            text = "Atención al cliente",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = PurpleDark
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             // ── INSTALLMENT TABLE ──
-            Text(
-                text = "Cuotas",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Brand900,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            InstallmentTable(
-                installments = loan.installments,
-                currency = loan.currency,
-                modifier = Modifier.padding(horizontal = 16.dp),
-                onInstallmentClick = { inst ->
-                    // Delegate opening upload screen to caller (so it can navigate outside bottom nav)
-                    onOpenUpload(inst)
-                }
-            )
+            val pendingInstallments = loan.installments.filter {
+                it.status == InstallmentStatus.PENDING || it.status == InstallmentStatus.OVERDUE
+            }
+
+            if (pendingInstallments.isNotEmpty()) {
+                Text(
+                    text = "Cuotas por Pagar",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Brand900,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                InstallmentTable(
+                    installments = loan.installments,
+                    currency = loan.currency,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -462,6 +490,14 @@ private fun PreviewLoanContent() {
             pendingAmount = 9000.0,
             paidPercentage = 40.0,
             currency = "PEN",
+            plate = "ABC-123",
+            paymentType = "mensual",
+            cuotaTotal = 12,
+            cuotasPagadas = 4,
+            cuotasRetrasadas = 1,
+            montoCuotasRetrasadas = 1000.0,
+            montoCuotaPendiente = 1000.0,
+            totalPendienteCobrar = 11000.0,
             installments = listOf(
                 Installment(
                     1,
@@ -471,7 +507,8 @@ private fun PreviewLoanContent() {
                     InstallmentStatus.PAID,
                     "2025-01-14",
                     0.0,
-                    LateFeeStatus.NONE
+                    LateFeeStatus.NONE,
+                    totalConMora = 1000.0
                 ),
                 Installment(
                     2,
@@ -481,7 +518,8 @@ private fun PreviewLoanContent() {
                     InstallmentStatus.OVERDUE,
                     null,
                     50.0,
-                    LateFeeStatus.PENDING
+                    LateFeeStatus.PENDING,
+                    totalConMora = 1000.0
                 ),
                 Installment(
                     3,
@@ -491,7 +529,8 @@ private fun PreviewLoanContent() {
                     InstallmentStatus.PENDING,
                     null,
                     0.0,
-                    LateFeeStatus.NONE
+                    LateFeeStatus.NONE,
+                    totalConMora = 1000.0
                 )
             ),
             paymentAccounts = emptyList(),
@@ -525,6 +564,7 @@ private fun PreviewLoanContent() {
             override fun showToast(message: String) {
                 TODO("Not yet implemented")
             }
+
             override fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit) {
                 onResult("/9j/4AAQSkZJRgABAQAAAQABAAD/")
             }

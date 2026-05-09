@@ -4,7 +4,6 @@ import com.adt.adtclient.core.network.ApiErrorCodes
 import com.adt.adtclient.core.network.ApiException
 import com.adt.adtclient.core.storage.SessionManager
 import com.adt.adtclient.data.cache.LoanCache
-import com.adt.adtclient.data.dto.*
 import com.adt.adtclient.data.remote.ApiService
 import com.adt.adtclient.data.repository.LoanRepositoryImpl
 import com.adt.adtclient.domain.model.InstallmentStatus
@@ -55,7 +54,7 @@ class LoanRepositoryImplTest {
         "success": true,
         "statusCode": 200,
         "data": {
-            "customer": { "id": "C1", "fullName": "Juan", "phone": "999", "address": "Av1", "nationality": "PE", "maritalStatus": "SINGLE" },
+            "customer": { "id": "C1", "fullName": "Juan", "phone": null, "address": "Av1", "nationality": "PE", "maritalStatus": "SINGLE" },
             "loan": {
                 "id": "L001",
                 "referenceNo": "CC00001",
@@ -65,10 +64,18 @@ class LoanRepositoryImplTest {
                 "pendingAmount": 9000.0,
                 "paidPercentage": 40.0,
                 "currency": "PEN",
+                "plate": "ABC-123",
+                "paymentType": "semanal",
+                "cuotaTotal": 104,
+                "cuotasPagadas": 2,
+                "cuotasRetrasadas": 5,
+                "montoCuotasRetrasadas": 1375.0,
+                "montoCuotaPendiente": 275.0,
+                "totalPendienteCobrar": 1650.0,
                 "installments": [
-                    { "number": 1, "name": "Cuota 1", "dueDate": "2025-01-15", "amount": 1000.0, "status": "PAID", "paidAt": "2025-01-14", "lateFee": 0.0, "lateFeeStatus": "NONE" },
-                    { "number": 2, "name": "Cuota 2", "dueDate": "2025-02-15", "amount": 1000.0, "status": "OVERDUE", "paidAt": null, "lateFee": 50.0, "lateFeeStatus": "PENDING" },
-                    { "number": 3, "name": "Cuota 3", "dueDate": "2025-03-15", "amount": 1000.0, "status": "PENDING", "paidAt": null, "lateFee": 0.0, "lateFeeStatus": "NONE" }
+                    { "number": 1, "name": "Cuota 1", "dueDate": "2025-01-15", "amount": 1000.0, "status": "PAID", "paidAt": "2025-01-14", "lateFee": 0.0, "lateFeeStatus": "NONE", "totalConMora": 1000.0 },
+                    { "number": 2, "name": "Cuota 2", "dueDate": "2025-02-15", "amount": 1000.0, "status": "OVERDUE", "paidAt": null, "lateFee": 50.0, "lateFeeStatus": "PENDING", "totalConMora": 1050.0 },
+                    { "number": 3, "name": "Cuota 3", "dueDate": "2025-03-15", "amount": 1000.0, "status": "PENDING", "paidAt": null, "lateFee": 0.0, "lateFeeStatus": "NONE", "totalConMora": 1000.0 }
                 ]
             },
             "paymentAccounts": [],
@@ -86,8 +93,13 @@ class LoanRepositoryImplTest {
         val loan = result.getOrThrow()
         assertEquals("L001", loan.id)
         assertEquals("Juan", loan.customer.fullName)
+        assertEquals("", loan.customer.phone)
         assertEquals(15000.0, loan.totalDebt)
+        assertEquals("ABC-123", loan.plate)
+        assertEquals("semanal", loan.paymentType)
+        assertEquals(104, loan.cuotaTotal)
         assertEquals(3, loan.installments.size)
+        assertEquals(1050.0, loan.installments[1].totalConMora)
     }
 
     @Test

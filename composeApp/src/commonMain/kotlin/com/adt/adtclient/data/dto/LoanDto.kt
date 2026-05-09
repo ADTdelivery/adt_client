@@ -25,6 +25,14 @@ data class LoanDetailDto(
     val pendingAmount: Double = 0.0,
     val paidPercentage: Double = 0.0,
     val currency: String = "PEN",
+    val plate: String = "",
+    val paymentType: String = "",
+    val cuotaTotal: Int = 0,
+    val cuotasPagadas: Int = 0,
+    val cuotasRetrasadas: Int = 0,
+    val montoCuotasRetrasadas: Double = 0.0,
+    val montoCuotaPendiente: Double = 0.0,
+    val totalPendienteCobrar: Double = 0.0,
     val installments: List<InstallmentDto> = emptyList()
 )
 
@@ -32,7 +40,7 @@ data class LoanDetailDto(
 data class CustomerDto(
     val id: String = "",
     val fullName: String = "",
-    val phone: String = "",
+    val phone: String? = null,
     val address: String = "",
     val nationality: String = "",
     val maritalStatus: String = "SINGLE"
@@ -49,7 +57,8 @@ data class InstallmentDto(
     val lateFee: Double = 0.0,
     val lateFeeStatus: String = "NONE",
     val voucherUrl: String? = null,
-    val voucherUrlExpiresAt: String? = null
+    val voucherUrlExpiresAt: String? = null,
+    val totalConMora: Double = 0.0
 )
 
 @Serializable
@@ -80,13 +89,21 @@ fun LoanResponseDto.toDomain() = Loan(
     currency = loan.currency,
     installments = loan.installments.map { it.toDomain() },
     paymentAccounts = paymentAccounts.map { it.toDomain() },
-    contacts = contacts.map { it.toDomain() }
+    contacts = contacts.map { it.toDomain() },
+    plate = loan.plate,
+    paymentType = loan.paymentType,
+    cuotaTotal = loan.cuotaTotal,
+    cuotasPagadas = loan.cuotasPagadas,
+    cuotasRetrasadas = loan.cuotasRetrasadas,
+    montoCuotasRetrasadas = loan.montoCuotasRetrasadas,
+    montoCuotaPendiente = loan.montoCuotaPendiente,
+    totalPendienteCobrar = loan.totalPendienteCobrar
 )
 
 fun CustomerDto.toDomain() = Customer(
     id = id,
     fullName = fullName,
-    phone = phone,
+    phone = phone ?: "",
     address = address,
     nationality = nationality,
     maritalStatus = try { MaritalStatus.valueOf(maritalStatus) } catch (_: Exception) { MaritalStatus.SINGLE }
@@ -100,9 +117,10 @@ fun InstallmentDto.toDomain() = Installment(
     status = try { InstallmentStatus.valueOf(status) } catch (_: Exception) { InstallmentStatus.PENDING },
     paidAt = paidAt,
     lateFee = lateFee,
-    lateFeeStatus = try { LateFeeStatus.valueOf(lateFeeStatus) } catch (_: Exception) { LateFeeStatus.NONE }
-    ,voucherUrl = voucherUrl,
-    voucherUrlExpiresAt = voucherUrlExpiresAt
+    lateFeeStatus = try { LateFeeStatus.valueOf(lateFeeStatus) } catch (_: Exception) { LateFeeStatus.NONE },
+    voucherUrl = voucherUrl,
+    voucherUrlExpiresAt = voucherUrlExpiresAt,
+    totalConMora = totalConMora
 )
 
 fun PaymentAccountDto.toDomain() = PaymentAccount(

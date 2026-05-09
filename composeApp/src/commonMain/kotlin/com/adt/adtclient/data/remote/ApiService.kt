@@ -14,8 +14,6 @@ import io.ktor.http.contentType
 import io.ktor.utils.io.charsets.Charsets
 import io.ktor.utils.io.core.toByteArray
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonPrimitive
 
 class ApiService(private val httpClient: HttpClient) {
 
@@ -81,6 +79,14 @@ class ApiService(private val httpClient: HttpClient) {
         return httpClient.post(NetworkConstants.UPLOAD_VOUCHER) {
             // Use ByteArrayContent with null contentType to avoid sending application/json header
             setBody(io.ktor.http.content.ByteArrayContent(jsonString.toByteArray(Charsets.UTF_8), contentType = null))
+        }.body()
+    }
+
+    suspend fun registerPayment(request: RegisterPaymentRequest): ApiResponse<RegisterPaymentResponse> {
+        val jsonString = kotlinx.serialization.json.Json.encodeToString(RegisterPaymentRequest.serializer(), request)
+        return httpClient.post(NetworkConstants.REGISTER_PAYMENT) {
+            // Backend route is configured as text/plain even with JSON body
+            setBody(io.ktor.http.content.ByteArrayContent(jsonString.toByteArray(Charsets.UTF_8), contentType = ContentType.Text.Plain))
         }.body()
     }
 

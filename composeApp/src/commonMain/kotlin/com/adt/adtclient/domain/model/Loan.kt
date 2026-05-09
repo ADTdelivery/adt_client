@@ -12,7 +12,15 @@ data class Loan(
     val currency: String,
     val installments: List<Installment>,
     val paymentAccounts: List<PaymentAccount>,
-    val contacts: List<Contact>
+    val contacts: List<Contact>,
+    val plate: String = "",
+    val paymentType: String = "",
+    val cuotaTotal: Int = 0,
+    val cuotasPagadas: Int = 0,
+    val cuotasRetrasadas: Int = 0,
+    val montoCuotasRetrasadas: Double = 0.0,
+    val montoCuotaPendiente: Double = 0.0,
+    val totalPendienteCobrar: Double = 0.0
 )
 
 data class Customer(
@@ -35,7 +43,8 @@ data class Installment(
     val lateFeeStatus: LateFeeStatus,
     // Optional voucher info (if backend provides a URL to a previously uploaded voucher)
     val voucherUrl: String? = null,
-    val voucherUrlExpiresAt: String? = null
+    val voucherUrlExpiresAt: String? = null,
+    val totalConMora: Double = 0.0
 )
 
 data class PaymentAccount(

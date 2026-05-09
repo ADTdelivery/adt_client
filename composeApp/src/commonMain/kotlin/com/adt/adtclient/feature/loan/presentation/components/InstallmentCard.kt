@@ -28,7 +28,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.adt.adtclient.core.ui.theme.ErrorDark
@@ -39,6 +44,7 @@ import com.adt.adtclient.core.ui.theme.WarningDark
 import com.adt.adtclient.domain.model.Installment
 import kotlinx.coroutines.delay
 import com.adt.adtclient.domain.model.InstallmentStatus
+import com.adt.adtclient.domain.model.LateFeeStatus
 import kotlin.time.Instant
 import kotlin.time.Clock
 import androidx.compose.material3.Text as M3Text
@@ -53,8 +59,7 @@ fun InstallmentCard(
     index: Int,
     currency: String,
     isLast: Boolean = false,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit = {}
+    modifier: Modifier = Modifier
 ) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -89,7 +94,6 @@ fun InstallmentCard(
         else -> ""
     }
 
-    // Precompute voucher validity so we can guard the click action
     val hasVoucher = !installment.voucherUrl.isNullOrBlank()
     val voucherValid = if (!hasVoucher) false else {
         installment.voucherUrlExpiresAt?.let { expires ->
@@ -104,6 +108,10 @@ fun InstallmentCard(
         } ?: true
     }
 
+    // Calcular total con mora
+    val totalConMora = installment.amount + installment.lateFee
+    val hasLateFee = installment.lateFee > 0
+
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(250)) + slideInVertically(tween(300)) { it / 3 }
@@ -112,12 +120,7 @@ fun InstallmentCard(
             Row(
                 modifier = modifier
                     .fillMaxWidth()
-                    .clickable {
-                        // Only allow opening upload screen when there is no valid voucher
-                        if (!voucherValid) {
-                            onClick()
-                        }
-                    }
+
                     .padding(horizontal = 4.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -139,7 +142,7 @@ fun InstallmentCard(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Name + date
+                // Name + date + inline summary
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "${installment.name} | $statusLabel",
@@ -153,34 +156,41 @@ fun InstallmentCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = NeutralGray500
                     )
+
+                    // ★ Inline Summary Row — solo visible si hay mora
+                    if (hasLateFee) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(SpanStyle(color = ErrorDark)) {
+                                    append("Cuota $currency ${formatAmount(installment.amount)}")
+                                }
+                                withStyle(SpanStyle(color = ErrorDark)) {
+                                    append("  +  ")
+                                }
+                                withStyle(SpanStyle(color = ErrorDark)) {
+                                    append("Mora $currency ${formatAmount(installment.lateFee)}")
+                                }
+                            },
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
                 }
 
-                // Amount + label
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // Amount + mora label (columna derecha)
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "$amountPrefix$currency ${formatAmount(installment.amount)}",
+                        text = "$amountPrefix$currency ${formatAmount(installment.totalConMora)}",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = statusColor
                     )
-                    if (installment.lateFee > 0) {
-                        Text(
-                            text = "Mora: $currency ${formatAmount(installment.lateFee)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ErrorDark
-                        )
-                    }
-                    // Voucher indicator (precomputed above)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    if (voucherValid) {
-                        M3Text(text = "📎", fontSize = 16.sp, color = SuccessDark)
-                    } else {
-                        M3Text(text = "⤴️", fontSize = 16.sp, color = NeutralGray500)
-                    }
+
                 }
             }
 
-            // Divider between items (except last)
             if (!isLast) {
                 HorizontalDivider(
                     modifier = Modifier.padding(start = 52.dp),
@@ -208,5 +218,50 @@ private fun formatDate(iso: String): String {
         "$day ${months.getOrElse(monthIdx) { "???" }}, $year"
     } catch (_: Exception) {
         iso
+    }
+}
+
+@Preview
+@Composable
+private fun InstallmentCardPreview() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White)
+    ) {
+        InstallmentCard(
+            installment = Installment(
+                number = 1,
+                name = "Cuota 1",
+                dueDate = "2025-01-15",
+                amount = 1500.0,
+                paidAt = "2025-01-10T14:30:00Z",
+                lateFee = 0.0,
+                lateFeeStatus = LateFeeStatus.PAID,
+                status = InstallmentStatus.PAID,
+                voucherUrl = "https://example.com/voucher/1",
+                voucherUrlExpiresAt = "2025-01-20T12:00:00Z",
+                totalConMora = 1500.0
+            ),
+            index = 0,
+            currency = "$"
+        )
+        InstallmentCard(
+            installment = Installment(
+                number = 2,
+                name = "Cuota 2",
+                dueDate = "2025-02-15",
+                amount = 1500.0,
+                paidAt = null,
+                lateFee = 50.0,
+                lateFeeStatus = LateFeeStatus.PENDING,
+                status = InstallmentStatus.OVERDUE,
+                voucherUrl = null,
+                voucherUrlExpiresAt = null
+            ),
+            index = 1,
+            currency = "$",
+            isLast = true
+        )
     }
 }
