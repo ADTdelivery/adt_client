@@ -370,6 +370,10 @@ private object PreviewPlatformActions : PlatformActions {
     override fun getFcmToken(onResult: (String?) -> Unit) {
         onResult(null)
     }
+
+    override fun openUrl(url: String) {
+        TODO("Not yet implemented")
+    }
 }
 
 private fun sampleMaintenanceLines(): List<MaintenanceLine> = listOf(

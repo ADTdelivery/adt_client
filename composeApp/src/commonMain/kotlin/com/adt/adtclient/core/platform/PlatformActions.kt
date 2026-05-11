@@ -24,4 +24,7 @@ interface PlatformActions {
 
     // Retrieve the FCM token from the current platform (Firebase)
     fun getFcmToken(onResult: (String?) -> Unit)
+
+    // Open an external URL (browser/market) on the current platform
+    fun openUrl(url: String)
 }

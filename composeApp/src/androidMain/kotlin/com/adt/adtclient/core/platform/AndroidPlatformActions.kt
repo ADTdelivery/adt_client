@@ -137,4 +137,14 @@ class AndroidPlatformActions(
             onResult(task.result)
         }
     }
+
+    override fun openUrl(url: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            showToast("No se pudo abrir el enlace")
+        }
+    }
 }

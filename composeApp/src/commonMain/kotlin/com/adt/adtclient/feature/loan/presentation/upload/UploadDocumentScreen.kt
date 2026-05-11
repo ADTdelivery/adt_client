@@ -1179,6 +1179,9 @@ private fun PreviewUploadDocumentScreen() {
         override fun showToast(message: String) {}
         override fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit) { onResult("/9j/") }
         override fun getFcmToken(onResult: (String?) -> Unit) { onResult(null) }
+        override fun openUrl(url: String) {
+            TODO("Not yet implemented")
+        }
     }
 
     MaterialTheme {

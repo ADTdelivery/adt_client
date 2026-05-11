@@ -4,7 +4,7 @@ object NetworkConstants {
     // DEV environment base URL
     const val BASE_URL_DEV = "http://192.168.100.51:8069/"
     // RELEASE environment base URL
-    const val BASE_URL_RELEASE = "https://api.mototaxis.com/"
+    const val BASE_URL_RELEASE = "https://52.15.86.160:8074/"
 
     // Default base URL (switch based on build)
     const val BASE_URL = BASE_URL_DEV

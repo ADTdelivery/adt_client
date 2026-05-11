@@ -46,6 +46,12 @@ import com.adt.adtclient.feature.profile.presentation.ProfileScreen
 import com.adt.adtclient.feature.profile.presentation.ProfileViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text as MText
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.network.ktor3.KtorNetworkFetcherFactory
@@ -93,6 +99,9 @@ fun App() {
             .build()
     }
     MototaxiTheme {
+        val platformActions = koinInject<PlatformActions>()
+        var forceUpdateUrl by remember { mutableStateOf<String?>(null) }
+        var maintenanceMessage by remember { mutableStateOf<String?>(null) }
         val navController = rememberNavController()
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
@@ -145,8 +154,8 @@ fun App() {
                                 popUpTo(NavRoutes.SPLASH) { inclusive = true }
                             }
                         },
-                        onForceUpdate = { _ -> },
-                        onMaintenance = { _ -> }
+                        onForceUpdate = { url -> forceUpdateUrl = url },
+                        onMaintenance = { msg -> maintenanceMessage = msg }
                     )
                 }
 
@@ -369,6 +378,38 @@ fun App() {
                             }
                         },
                         modifier = Modifier.align(Alignment.BottomCenter)
+                    )
+                }
+                // Force update dialog (blocking): ask user to update in store
+                if (forceUpdateUrl != null) {
+                    AlertDialog(
+                        onDismissRequest = { /* prevent accidental dismiss */ },
+                        title = { MText(text = "Actualización requerida") },
+                        text = { MText(text = "Hay una actualización obligatoria disponible. Por favor actualiza la aplicación para continuar.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                val url = forceUpdateUrl
+                                forceUpdateUrl = null
+                                if (url != null) platformActions.openUrl(url)
+                            }) { MText(text = "Actualizar") }
+                        }
+                    )
+                }
+
+                // Maintenance dialog: show message and allow navigating to Maintenance screen
+                if (maintenanceMessage != null) {
+                    AlertDialog(
+                        onDismissRequest = { maintenanceMessage = null },
+                        title = { MText(text = "Mantenimiento") },
+                        text = { MText(text = maintenanceMessage ?: "La aplicación está en mantenimiento.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                maintenanceMessage = null
+                                try {
+                                    navController.navigate(NavRoutes.MAINTENANCE)
+                                } catch (_: IllegalArgumentException) { }
+                            }) { MText(text = "Ver detalles") }
+                        }
                     )
                 }
             }

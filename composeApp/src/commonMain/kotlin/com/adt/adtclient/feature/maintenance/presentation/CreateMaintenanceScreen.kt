@@ -298,6 +298,10 @@ private object PreviewActions : PlatformActions {
     override fun getFcmToken(onResult: (String?) -> Unit) {
         TODO("Not yet implemented")
     }
+
+    override fun openUrl(url: String) {
+        TODO("Not yet implemented")
+    }
 }
 
 @Preview(showBackground = true)
