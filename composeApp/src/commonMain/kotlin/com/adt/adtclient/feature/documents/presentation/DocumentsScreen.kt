@@ -91,6 +91,7 @@ fun DocumentsScreen(
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onBack: () -> Unit,
+    unreadCount: Int = 0
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -145,7 +146,8 @@ fun DocumentsScreen(
         customerName = customerName,
         onNavigateToNotifications = onNavigateToNotifications,
         onNavigateToProfile = onNavigateToProfile,
-        onBack = onBack
+        onBack = onBack,
+        unreadCount = unreadCount
     )
 }
 
@@ -159,6 +161,7 @@ fun DocumentsContent(
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onBack: () -> Unit,
+    unreadCount: Int = 0
 ) {
     when (val state = uiState) {
         is UiState.Loading -> LoadingOverlay(isVisible = true, message = "CARGANDO DOCUMENTOS")
@@ -336,7 +339,8 @@ fun MiVehiculoScreen(
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit,
     onDocumentosClick: () -> Unit,
-    onMantenimientoTVSClick: () -> Unit
+    onMantenimientoTVSClick: () -> Unit,
+    unreadCount: Int = 0
 ) {
     val Purple = PurpleDark
 
@@ -347,7 +351,8 @@ fun MiVehiculoScreen(
                 customerName = customerName,
                 onNotificationsClick = onNotificationsClick,
                 onProfileClick = onProfileClick,
-                isDark = true
+                isDark = true,
+                unreadCount = unreadCount
             )
         }
     ) { padding ->

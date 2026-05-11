@@ -12,7 +12,8 @@ data class LoanResponseDto(
     val customer: CustomerDto = CustomerDto(),
     val loan: LoanDetailDto = LoanDetailDto(),
     val paymentAccounts: List<PaymentAccountDto> = emptyList(),
-    val contacts: List<ContactDto> = emptyList()
+    val contacts: List<ContactDto> = emptyList(),
+    val unreadCount: Int = 0
 )
 
 @Serializable
@@ -97,7 +98,8 @@ fun LoanResponseDto.toDomain() = Loan(
     cuotasRetrasadas = loan.cuotasRetrasadas,
     montoCuotasRetrasadas = loan.montoCuotasRetrasadas,
     montoCuotaPendiente = loan.montoCuotaPendiente,
-    totalPendienteCobrar = loan.totalPendienteCobrar
+    totalPendienteCobrar = loan.totalPendienteCobrar,
+    unreadCount = unreadCount
 )
 
 fun CustomerDto.toDomain() = Customer(

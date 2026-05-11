@@ -230,17 +230,17 @@ fun LoginContent(
                         placeholder = {
                             Text(text = "Ej: ABC123", color = Color.Gray.copy(alpha = 0.5f))
                         },
-                        leadingIcon = {
-                            Surface(
-                                modifier = Modifier.padding(start = 12.dp).size(28.dp),
-                                shape = RoundedCornerShape(6.dp),
-                                color = Brand600
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text("123", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        },
+//                        leadingIcon = {
+//                            Surface(
+//                                modifier = Modifier.padding(start = 12.dp).size(28.dp),
+//                                shape = RoundedCornerShape(6.dp),
+//                                color = Brand600
+//                            ) {
+//                                Box(contentAlignment = Alignment.Center) {
+//                                    Text("123", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+//                                }
+//                            }
+//                        },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Characters,

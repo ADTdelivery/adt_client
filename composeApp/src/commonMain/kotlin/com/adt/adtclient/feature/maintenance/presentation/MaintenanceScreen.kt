@@ -67,7 +67,8 @@ fun MaintenanceScreen(
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onBack: () -> Unit,
-    onOpenCreateMaintenance: () -> Unit = {}
+    onOpenCreateMaintenance: () -> Unit = {},
+    unreadCount: Int = 0
 ) {
     val viewModel: MaintenanceViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

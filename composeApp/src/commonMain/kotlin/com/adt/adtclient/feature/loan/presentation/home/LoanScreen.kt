@@ -234,7 +234,8 @@ private fun LoanContent(
                     AppHeader(
                         customerName = customerName,
                         onNotificationsClick = onNavigateToNotifications,
-                        onProfileClick = onNavigateToProfile
+                        onProfileClick = onNavigateToProfile,
+                        unreadCount = loan.unreadCount
                     )
 
                     Image(
@@ -534,7 +535,8 @@ private fun PreviewLoanContent() {
                 )
             ),
             paymentAccounts = emptyList(),
-            contacts = emptyList()
+            contacts = emptyList(),
+            unreadCount = 4
         ),
         platformActions = object : PlatformActions {
             override fun copyToClipboard(text: String, label: String) {

@@ -47,6 +47,7 @@ class NotificationsViewModel(
                             sessionManager.clearToken()
                             _navigateToLogin.emit(Unit)
                         }
+
                         else -> {
                             _uiState.value = UiState.Error(
                                 code = code ?: "UNKNOWN",
@@ -84,24 +85,40 @@ class NotificationsViewModel(
         }
     }
 
-    fun onNotificationClicked(notificationId: String, linkType: LinkType, deepLink: String?, externalUrl: String? = null) {
-        markAsRead(notificationId)
+    fun onNotificationClicked(
+        notificationId: String,
+        linkType: LinkType,
+        deepLink: String?,
+        externalUrl: String? = null
+    ) {
+        markAsRead(
+            notificationId.replace(
+                "notif-",
+                ""
+            )
+        ) // Assuming notificationId has a prefix "notif_"
         viewModelScope.launch {
             when (linkType) {
                 LinkType.DEEP_LINK -> deepLink?.let { _navigateDeepLink.emit(it) }
-                LinkType.EXTERNAL -> { /* TODO: open internal webview */ }
+                LinkType.EXTERNAL -> {
+                    externalUrl?.let { _navigateDeepLink.emit(it) }
+                }
+
                 LinkType.WHATSAPP -> {
                     val raw = deepLink?.takeIf { it.isNotBlank() } ?: externalUrl
                     raw?.let { phoneOrUrl ->
                         val waUrl = if (phoneOrUrl.startsWith("http")) phoneOrUrl
                         else {
-                            val clean = phoneOrUrl.replace("+", "").replace(" ", "").replace("-", "")
+                            val clean =
+                                phoneOrUrl.replace("+", "").replace(" ", "").replace("-", "")
                             "https://wa.me/$clean"
                         }
                         _navigateDeepLink.emit(waUrl)
                     }
                 }
-                LinkType.NONE -> { /* only mark as read */ }
+
+                LinkType.NONE -> { /* only mark as read */
+                }
             }
         }
     }

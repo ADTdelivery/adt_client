@@ -26,8 +26,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adt.adtclient.core.ui.UiState
@@ -40,8 +42,10 @@ import com.adt.adtclient.core.ui.theme.InfoDark
 import com.adt.adtclient.core.ui.theme.NeutralGray300
 import com.adt.adtclient.core.ui.theme.NeutralGray500
 import com.adt.adtclient.core.ui.theme.NeutralWhite
+import com.adt.adtclient.core.ui.theme.MototaxiTheme
 import com.adt.adtclient.domain.model.Notification
 import com.adt.adtclient.domain.model.NotificationType
+import com.adt.adtclient.domain.model.LinkType
 import com.adt.adtclient.domain.repository.NotificationsResult
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.painterResource
@@ -50,9 +54,11 @@ import org.jetbrains.compose.resources.painterResource
 fun NotificationsScreen(
     viewModel: NotificationsViewModel,
     onNavigateToLogin: () -> Unit,
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    onNavigateDeepLink: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
 
     LaunchedEffect(Unit){
         viewModel.loadNotifications()
@@ -62,18 +68,48 @@ fun NotificationsScreen(
         viewModel.navigateToLogin.collectLatest { onNavigateToLogin() }
     }
 
+    LaunchedEffect(Unit) {
+        viewModel.navigateDeepLink.collectLatest { target ->
+            if (target.startsWith("http://") || target.startsWith("https://")) {
+                uriHandler.openUri(target)
+            } else {
+                onNavigateDeepLink(target)
+            }
+        }
+    }
+
+    NotificationsContent(
+        uiState = uiState,
+        onBack = onBack,
+        onRetry = { viewModel.loadNotifications() },
+        onNotificationClicked = { notif ->
+            viewModel.onNotificationClicked(
+                notificationId = notif.id,
+                linkType = notif.linkType,
+                deepLink = notif.deepLink,
+                externalUrl = notif.externalUrl
+            )
+        }
+    )
+}
+
+@Composable
+fun NotificationsContent(
+    uiState: UiState<NotificationsResult>,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    onNotificationClicked: (Notification) -> Unit
+) {
     when (val state = uiState) {
         is UiState.Loading -> LoadingOverlay(isVisible = true, message = "CARGANDO NOTIFICACIONES")
         is UiState.Error -> ErrorFullScreen(
             title = "Error",
             message = state.message,
-            onRetry = { viewModel.loadNotifications() }
+            onRetry = onRetry
         )
         is UiState.Success -> {
-            // Top back row similar to UploadDocumentScreen
-            Column(modifier = Modifier.fillMaxSize().background(NeutralWhite)) {
+            Column(modifier = Modifier.fillMaxSize().background(NeutralWhite).padding(top = 48.dp)) {
                 Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // back icon
                     androidx.compose.foundation.Image(
                         painter = painterResource(Res.drawable.left_arrow),
                         contentDescription = "Back",
@@ -88,9 +124,7 @@ fun NotificationsScreen(
                 } else {
                     NotificationsList(
                         result = state.data,
-                        onNotificationClicked = { notif ->
-                            viewModel.onNotificationClicked(notif.id, notif.linkType, notif.deepLink)
-                        }
+                        onNotificationClicked = onNotificationClicked
                     )
                 }
             }
@@ -214,5 +248,85 @@ private fun formatTimestamp(iso: String): String {
         "$day ${months.getOrElse(monthIdx) { "???" }}"
     } catch (_: Exception) {
         iso.take(10)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PreviewNotificationsScreenSuccess() {
+    val sampleNotifications = listOf(
+        Notification(
+            id = "1",
+            title = "¡Tu pago ha sido procesado!",
+            body = "Hemos recibido el pago de tu cuota #3. Gracias por tu puntualidad.",
+            type = NotificationType.INFO,
+            deepLink = null,
+            externalUrl = null,
+            linkType = LinkType.NONE,
+            createdAt = "2025-04-10T08:00:00Z",
+            read = false
+        ),
+        Notification(
+            id = "2",
+            title = "⚠️ Aviso de vencimiento",
+            body = "Tu próxima cuota vence el 15 de abril. Evita recargos adicionales.",
+            type = NotificationType.PAYMENT_DUE,
+            deepLink = "adt://loan/payment",
+            externalUrl = null,
+            linkType = LinkType.DEEP_LINK,
+            createdAt = "2025-04-09T10:00:00Z",
+            read = true
+        ),
+        Notification(
+            id = "3",
+            title = "🏷️ Nueva promoción",
+            body = "Obtén un 20% de descuento en repuestos originales TVS este mes.",
+            type = NotificationType.PROMOTION,
+            deepLink = "+51987654321",
+            externalUrl = null,
+            linkType = LinkType.WHATSAPP,
+            createdAt = "2025-04-08T15:30:00Z",
+            read = true
+        )
+    )
+    val sampleResult = NotificationsResult(
+        notifications = sampleNotifications,
+        unreadCount = 1,
+        pagination = null
+    )
+
+    MototaxiTheme {
+        NotificationsContent(
+            uiState = UiState.Success(sampleResult),
+            onBack = {},
+            onRetry = {},
+            onNotificationClicked = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PreviewNotificationsScreenEmpty() {
+    MototaxiTheme {
+        NotificationsContent(
+            uiState = UiState.Success(NotificationsResult(emptyList(), 0, null)),
+            onBack = {},
+            onRetry = {},
+            onNotificationClicked = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PreviewNotificationsScreenLoading() {
+    MototaxiTheme {
+        NotificationsContent(
+            uiState = UiState.Loading,
+            onBack = {},
+            onRetry = {},
+            onNotificationClicked = {}
+        )
     }
 }

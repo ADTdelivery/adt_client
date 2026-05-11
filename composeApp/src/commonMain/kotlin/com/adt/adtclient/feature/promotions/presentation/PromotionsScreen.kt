@@ -59,6 +59,7 @@ fun PromotionsScreen(
     customerName: String,
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
+    unreadCount: Int = 0
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
@@ -89,7 +90,8 @@ fun PromotionsScreen(
         onCtaClicked = { viewModel.onPromotionCtaClicked(it) },
         customerName = customerName,
         onNavigateToNotifications = onNavigateToNotifications,
-        onNavigateToProfile = onNavigateToProfile
+        onNavigateToProfile = onNavigateToProfile,
+        unreadCount = unreadCount
     )
 }
 
@@ -101,6 +103,7 @@ fun PromotionsContent(
     customerName: String,
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
+    unreadCount: Int = 0
 ) {
     Box(
         modifier = Modifier
@@ -123,7 +126,8 @@ fun PromotionsContent(
                         onCtaClicked = onCtaClicked,
                         customerName = customerName,
                         onNavigateToNotifications = onNavigateToNotifications,
-                        onNavigateToProfile = onNavigateToProfile
+                        onNavigateToProfile = onNavigateToProfile,
+                        unreadCount = unreadCount
                     )
                 }
             }
@@ -139,6 +143,7 @@ private fun PromotionsPager(
     customerName: String,
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
+    unreadCount: Int = 0
 ) {
     val pagerState = rememberPagerState(pageCount = { promotions.size })
 
@@ -153,7 +158,8 @@ private fun PromotionsPager(
                 onCtaClicked = { onCtaClicked(promo) },
                 customerName = customerName,
                 onNavigateToNotifications = onNavigateToNotifications,
-                onNavigateToProfile = onNavigateToProfile
+                onNavigateToProfile = onNavigateToProfile,
+                unreadCount = unreadCount
             )
         }
 
@@ -192,6 +198,7 @@ private fun PromotionFullPage(
     customerName: String,
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
+    unreadCount: Int = 0
 ) {
     Box(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f)) {
         // Full-screen image
@@ -212,7 +219,8 @@ private fun PromotionFullPage(
             com.adt.adtclient.core.ui.components.AppHeader(
                 customerName = customerName,
                 onNotificationsClick = onNavigateToNotifications,
-                onProfileClick = onNavigateToProfile
+                onProfileClick = onNavigateToProfile,
+                unreadCount = unreadCount
             )
         }
 

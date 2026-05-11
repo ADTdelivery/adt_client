@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -51,7 +52,8 @@ fun AppHeader(
     onNotificationsClick: () -> Unit,
     onProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isDark: Boolean = false
+    isDark: Boolean = false,
+    unreadCount: Int = 0
 ) {
     Row(
         modifier = modifier
@@ -90,9 +92,9 @@ fun AppHeader(
         // Notifications icon
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(40.dp)
                 .clip(CircleShape)
-                .background(NeutralBlack.copy(alpha = 0.15f))
+                .background(if (isDark) NeutralBlack.copy(alpha = 0.08f) else NeutralBlack.copy(alpha = 0.15f))
                 .clickable { onNotificationsClick() },
             contentAlignment = Alignment.Center
         ) {
@@ -101,6 +103,28 @@ fun AppHeader(
                 contentDescription = "Notifications",
                 modifier = Modifier.size(20.dp)
             )
+
+            if (unreadCount > 0) {
+                val badgeText = if (unreadCount > 9) "9+" else unreadCount.toString()
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(18.dp)
+                        .offset(x = -(6).dp, y = (3).dp)
+                        .background(Color.Red, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = badgeText,
+                        color = Color.White,
+                        fontSize = 9.sp,
+                        lineHeight = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
@@ -214,6 +238,7 @@ private fun PreviewAppHeader(){
     AppHeader(
         customerName = "Juan Pérez",
         onNotificationsClick = {},
-        onProfileClick = {}
+        onProfileClick = {},
+        unreadCount = 4
     )
 }

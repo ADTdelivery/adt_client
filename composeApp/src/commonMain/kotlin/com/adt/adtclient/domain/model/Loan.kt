@@ -20,7 +20,8 @@ data class Loan(
     val cuotasRetrasadas: Int = 0,
     val montoCuotasRetrasadas: Double = 0.0,
     val montoCuotaPendiente: Double = 0.0,
-    val totalPendienteCobrar: Double = 0.0
+    val totalPendienteCobrar: Double = 0.0,
+    val unreadCount: Int = 0
 )
 
 data class Customer(

@@ -209,6 +209,10 @@ fun App() {
 
                 composable(NavRoutes.DOCUMENTS) {
                     val sessionManager = koinInject<SessionManager>()
+                    val loanVm = koinViewModel<LoanViewModel>()
+                    val loanState by loanVm.uiState.collectAsStateWithLifecycle()
+                    val unreadCount = (loanState as? com.adt.adtclient.core.ui.UiState.Success)?.data?.unreadCount ?: 0
+
                     com.adt.adtclient.feature.documents.presentation.MiVehiculoScreen(
                         customerName = sessionManager.getCustomerName(),
                         onNotificationsClick = navigateToNotifications,
@@ -218,7 +222,8 @@ fun App() {
                         },
                         onMantenimientoTVSClick = {
                             navController.navigate(NavRoutes.MAINTENANCE)
-                        }
+                        },
+                        unreadCount = unreadCount
                     )
                 }
 
@@ -226,6 +231,10 @@ fun App() {
                     val viewModel = koinViewModel<DocumentsViewModel>()
                     val platformActions = koinInject<PlatformActions>()
                     val sessionManager = koinInject<SessionManager>()
+                    val loanVm = koinViewModel<LoanViewModel>()
+                    val loanState by loanVm.uiState.collectAsStateWithLifecycle()
+                    val unreadCount = (loanState as? com.adt.adtclient.core.ui.UiState.Success)?.data?.unreadCount ?: 0
+
                     DocumentsScreen(
                         viewModel = viewModel,
                         platformActions = platformActions,
@@ -237,13 +246,18 @@ fun App() {
                         customerName = sessionManager.getCustomerName(),
                         onNavigateToNotifications = navigateToNotifications,
                         onNavigateToProfile = navigateToProfile,
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        unreadCount = unreadCount
                     )
                 }
 
                 composable(NavRoutes.MAINTENANCE) {
                     val platformActions = koinInject<PlatformActions>()
                     val sessionManager = koinInject<SessionManager>()
+                    val loanVm = koinViewModel<LoanViewModel>()
+                    val loanState by loanVm.uiState.collectAsStateWithLifecycle()
+                    val unreadCount = (loanState as? com.adt.adtclient.core.ui.UiState.Success)?.data?.unreadCount ?: 0
+
                     com.adt.adtclient.feature.maintenance.presentation.MaintenanceScreen(
                          platformActions = platformActions,
                          onNavigateToLogin = {
@@ -261,7 +275,8 @@ fun App() {
                                      launchSingleTop = true
                                  }
                              } catch (_: IllegalArgumentException) { }
-                         }
+                         },
+                         unreadCount = unreadCount
                      )
                  }
 
@@ -280,7 +295,6 @@ fun App() {
 
                 composable(NavRoutes.NOTIFICATIONS) {
                     val viewModel = koinViewModel<NotificationsViewModel>()
-                    val platformActions = koinInject<PlatformActions>()
                     NotificationsScreen(
                         viewModel = viewModel,
                         onNavigateToLogin = {
@@ -288,13 +302,24 @@ fun App() {
                                 popUpTo(0) { inclusive = true }
                             }
                         },
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onNavigateDeepLink = { deepLink ->
+                            try {
+                                navController.navigate(deepLink)
+                            } catch (_: IllegalArgumentException) {
+                                // Ignore invalid internal routes coming from backend payload.
+                            }
+                        }
                     )
                 }
 
                 composable(NavRoutes.PROMOTIONS) {
                     val viewModel = koinViewModel<PromotionsViewModel>()
                     val sessionManager = koinInject<SessionManager>()
+                    val loanVm = koinViewModel<LoanViewModel>()
+                    val loanState by loanVm.uiState.collectAsStateWithLifecycle()
+                    val unreadCount = (loanState as? com.adt.adtclient.core.ui.UiState.Success)?.data?.unreadCount ?: 0
+
                     PromotionsScreen(
                         viewModel = viewModel,
                         onNavigateToLogin = {
@@ -307,7 +332,8 @@ fun App() {
                         },
                         customerName = sessionManager.getCustomerName(),
                         onNavigateToNotifications = navigateToNotifications,
-                        onNavigateToProfile = navigateToProfile
+                        onNavigateToProfile = navigateToProfile,
+                        unreadCount = unreadCount
                     )
                 }
 
