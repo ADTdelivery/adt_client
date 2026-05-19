@@ -12,6 +12,7 @@ import com.adt.adtclient.feature.loan.di.loanModule
 import com.adt.adtclient.feature.notifications.di.notificationsModule
 import com.adt.adtclient.feature.profile.di.profileModule
 import com.adt.adtclient.feature.promotions.di.promotionsModule
+import com.adt.adtclient.feature.papeletas.di.papeletasModule
 import com.russhwolf.settings.Settings
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -44,7 +45,8 @@ val networkModule = module {
 val commonModules = listOf(
     dataModule, networkModule, authModule, loanModule,
     documentsModule, notificationsModule, promotionsModule, profileModule,
-    com.adt.adtclient.feature.maintenance.di.maintenanceModule
+    com.adt.adtclient.feature.maintenance.di.maintenanceModule,
+    papeletasModule
 )
 
 /**

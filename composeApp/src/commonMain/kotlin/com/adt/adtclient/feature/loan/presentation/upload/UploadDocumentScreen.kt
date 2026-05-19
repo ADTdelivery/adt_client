@@ -370,9 +370,9 @@ fun UploadDocumentScreen(
 
         if (uploadError != null) {
             M3AlertDialog(
-                onDismissRequest = {},
+                onDismissRequest = { uploadViewModel?.dismissError() },
                 confirmButton = {
-                    TextButton(onClick = {}) {
+                    TextButton(onClick = { uploadViewModel?.dismissError() }) {
                         Text("Cerrar")
                     }
                 },

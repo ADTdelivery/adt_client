@@ -34,6 +34,8 @@ import com.adt.adtclient.feature.auth.presentation.splash.SplashScreen
 import com.adt.adtclient.feature.auth.presentation.splash.SplashViewModel
 import com.adt.adtclient.feature.documents.presentation.DocumentsScreen
 import com.adt.adtclient.feature.documents.presentation.DocumentsViewModel
+import com.adt.adtclient.feature.papeletas.presentation.PapeletasScreen
+import com.adt.adtclient.feature.papeletas.presentation.PapeletasViewModel
 import com.adt.adtclient.feature.loan.presentation.home.LoanScreen
 import com.adt.adtclient.feature.loan.presentation.home.LoanViewModel
 import com.adt.adtclient.feature.loan.presentation.upload.UploadDocumentScreen
@@ -64,11 +66,13 @@ object NavRoutes {
     const val UPLOAD = "upload"
     const val DOCUMENTS = "documents"
     const val VEHICLE_DOCUMENTS = "vehicle_documents"
+        const val PAPELETAS = "papeletas"
     const val NOTIFICATIONS = "notifications"
     const val PROMOTIONS = "promotions"
     const val PROFILE = "profile"
     const val MAINTENANCE = "maintenance"
     const val CREATE_MAINTENANCE = "create_maintenance"
+    const val CREATE_PAPELETA = "create_papeleta"
 }
 
 // Bottom tabs: Préstamo, Vehículo, Promos, Perfil
@@ -232,6 +236,9 @@ fun App() {
                         onMantenimientoTVSClick = {
                             navController.navigate(NavRoutes.MAINTENANCE)
                         },
+                        onPapeletasClick = {
+                            navController.navigate(NavRoutes.PAPELETAS)
+                        },
                         unreadCount = unreadCount
                     )
                 }
@@ -257,6 +264,43 @@ fun App() {
                         onNavigateToProfile = navigateToProfile,
                         onBack = { navController.popBackStack() },
                         unreadCount = unreadCount
+                    )
+                }
+
+                composable(NavRoutes.PAPELETAS) {
+                    val viewModel = koinViewModel<PapeletasViewModel>()
+                    val platformActions = koinInject<PlatformActions>()
+                    val sessionManager = koinInject<SessionManager>()
+                    val loanVm = koinViewModel<LoanViewModel>()
+                    val loanState by loanVm.uiState.collectAsStateWithLifecycle()
+                    val unreadCount = (loanState as? com.adt.adtclient.core.ui.UiState.Success)?.data?.unreadCount ?: 0
+
+                    PapeletasScreen(
+                        viewModel = viewModel,
+                        onNavigateToLogin = {
+                            navController.navigate(NavRoutes.LOGIN) { popUpTo(0) { inclusive = true } }
+                        },
+                        customerName = sessionManager.getCustomerName(),
+                        onBack = { navController.popBackStack() },
+                        onNavigateToCreate = {
+                            navController.navigate(NavRoutes.CREATE_PAPELETA)
+                        },
+                        unreadCount = unreadCount
+                    )
+                }
+
+                composable(NavRoutes.CREATE_PAPELETA) {
+                    val viewModel = koinViewModel<PapeletasViewModel>()
+                    val platformActions = koinInject<PlatformActions>()
+                    val sessionManager = koinInject<SessionManager>()
+
+                    com.adt.adtclient.feature.papeletas.presentation.CreatePapeletaScreen(
+                        onBack = { navController.popBackStack() },
+                        platformActions = platformActions,
+                        sessionManager = sessionManager,
+                        registerPapeleta = { req, onSuccess, onError -> 
+                            viewModel.registerPapeleta(req, onSuccess, onError) 
+                        }
                     )
                 }
 

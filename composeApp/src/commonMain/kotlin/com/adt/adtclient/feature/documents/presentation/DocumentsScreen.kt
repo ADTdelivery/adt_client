@@ -340,6 +340,7 @@ fun MiVehiculoScreen(
     onProfileClick: () -> Unit,
     onDocumentosClick: () -> Unit,
     onMantenimientoTVSClick: () -> Unit,
+    onPapeletasClick: () -> Unit,
     unreadCount: Int = 0
 ) {
     val Purple = PurpleDark
@@ -445,14 +446,14 @@ fun MiVehiculoScreen(
                     onClick = onMantenimientoTVSClick
                 )
 
-                // 3. Registrar Papeletas (pendiente)
+                // 3. Registrar Papeletas
                 AccionItem(
                     drawable = Res.drawable.folder,
                     title = "Registrar Papeletas",
                     subtitle = "Consulta de infracciones y multas",
-                    enabled = false,
-                    proximamente = true,
-                    onClick = {}
+                    enabled = true,
+                    proximamente = false,
+                    onClick = onPapeletasClick
                 )
 
                 // 4. Mantenimiento en Taller ADT (pendiente)
@@ -569,7 +570,8 @@ fun PreviewMiVehiculo() {
         onNotificationsClick = {},
         onProfileClick = {},
         onDocumentosClick = {},
-        onMantenimientoTVSClick = {}
+        onMantenimientoTVSClick = {},
+        onPapeletasClick = {}
     )
 }
 

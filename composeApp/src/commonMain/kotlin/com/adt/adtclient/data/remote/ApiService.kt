@@ -90,6 +90,20 @@ class ApiService(private val httpClient: HttpClient) {
         }.body()
     }
 
+    suspend fun getPapeletas(vehicleId: Long): PapeletasResponseDto {
+        return httpClient.get(NetworkConstants.PAPELETAS) {
+            parameter("idVehiculo", vehicleId)
+        }.body()
+    }
+
+    suspend fun registerPapeleta(request: RegisterPapeletaRequest): RegisterPapeletaResponse {
+        val jsonString = kotlinx.serialization.json.Json.encodeToString(RegisterPapeletaRequest.serializer(), request)
+        return httpClient.post(NetworkConstants.REGISTER_PAPELETAS) {
+            // Backend Odoo controller expects an 'http' request; avoid sending application/json request type.
+            setBody(io.ktor.http.content.ByteArrayContent(jsonString.toByteArray(Charsets.UTF_8), contentType = ContentType.Text.Plain))
+        }.body()
+    }
+
     suspend fun getMaintenanceLines(vehicleId: Long): MaintenanceLinesResponse {
         // Backend expects a GET with vehicle_id as query parameter (Odoo HTTP route)
         return httpClient.get(NetworkConstants.MAINTENANCE_LINES) {

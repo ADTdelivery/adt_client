@@ -11,5 +11,6 @@ import org.koin.dsl.module
 actual fun platformModule(): Module = module {
     single<DeviceInfoProvider> { AndroidDeviceInfoProvider(get()) }
     single { NetworkMonitor(get()) }
-    single<PlatformActions> { AndroidPlatformActions(get()) }
+    // Pass a debug flag (true for now). If you have a build flag, replace with that value.
+    single<PlatformActions> { AndroidPlatformActions(get(), false) }
 }

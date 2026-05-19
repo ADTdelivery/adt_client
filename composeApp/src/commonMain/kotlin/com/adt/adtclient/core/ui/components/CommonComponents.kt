@@ -109,16 +109,15 @@ fun AppHeader(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .size(18.dp)
-                        .offset(x = -(6).dp, y = (3).dp)
+                        .size(16.dp)
+                        .offset(x = (-4).dp, y = 2.dp)
                         .background(Color.Red, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = badgeText,
                         color = Color.White,
-                        fontSize = 9.sp,
-                        lineHeight = 9.sp,
+                        fontSize = 8.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         maxLines = 1

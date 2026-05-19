@@ -15,7 +15,8 @@ import java.io.File
 import java.io.InputStream
 
 class AndroidPlatformActions(
-    private val context: Context
+    private val context: Context,
+    private val isDebug: Boolean
 ) : PlatformActions {
 
     override fun copyToClipboard(text: String, label: String) {
@@ -93,7 +94,9 @@ class AndroidPlatformActions(
     }
 
     override fun showToast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        if (isDebug) {
+//            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit) {

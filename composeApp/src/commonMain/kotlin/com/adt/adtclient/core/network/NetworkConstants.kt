@@ -4,10 +4,10 @@ object NetworkConstants {
     // DEV environment base URL
     const val BASE_URL_DEV = "http://192.168.100.51:8069/"
     // RELEASE environment base URL
-    const val BASE_URL_RELEASE = "https://52.15.86.160:8074/"
+    const val BASE_URL_RELEASE = "http://52.15.86.160:8074/"
 
     // Default base URL (switch based on build)
-    const val BASE_URL = BASE_URL_DEV
+    const val BASE_URL = BASE_URL_RELEASE
 
     // Endpoints
     const val LOGIN = "v1/auth/login"
@@ -19,6 +19,8 @@ object NetworkConstants {
     const val LOGOUT = "v1/auth/logout"
     const val UPLOAD_VOUCHER = "v1/installments/upload_voucher"
     const val REGISTER_PAYMENT = "api/v1/pagos/registrar"
+    const val PAPELETAS = "v1/papeletas"
+    const val REGISTER_PAPELETAS = "v1/papeletas/register"
     const val MAINTENANCE_LINES = "v1/maintenance/lines"
     const val MAINTENANCE_RECORD = "v1/maintenance/record"
     const val REGISTER_FCM = "v1/fcm/register"

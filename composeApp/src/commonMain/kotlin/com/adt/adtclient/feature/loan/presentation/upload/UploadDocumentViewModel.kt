@@ -188,7 +188,7 @@ class UploadDocumentViewModel(
     fun distribuir(monto: Double, installments: List<Installment>): List<InstallmentDistribuida> {
         val elegibles = installments
             .filter { it.status == InstallmentStatus.PENDING || it.status == InstallmentStatus.OVERDUE }
-            .sortedBy { it.number }
+            .sortedBy { it.dueDate }
 
         val resultado = mutableListOf<InstallmentDistribuida>()
         var saldoRestante = monto
@@ -216,6 +216,10 @@ class UploadDocumentViewModel(
             state.numeroOperacion.isNotBlank() &&
             state.comprobante.isNotBlank() &&
             state.distribucion.isNotEmpty()
+    }
+
+    fun dismissError() {
+        _uiState.value = _uiState.value.copy(uploadError = null)
     }
 }
 

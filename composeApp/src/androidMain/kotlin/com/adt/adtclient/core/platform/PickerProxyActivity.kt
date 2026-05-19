@@ -243,7 +243,7 @@ class PickerProxyActivity : Activity() {
 
     private fun showToast(msg: String) {
         try {
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+//            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         } catch (_: Exception) { }
     }
 }
