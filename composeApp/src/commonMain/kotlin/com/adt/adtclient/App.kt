@@ -5,6 +5,7 @@ import adtclient.composeapp.generated.resources.account
 import adtclient.composeapp.generated.resources.google_docs
 import adtclient.composeapp.generated.resources.limited_offer
 import adtclient.composeapp.generated.resources.money_bag
+import adtclient.composeapp.generated.resources.shopping_bag
 import adtclient.composeapp.generated.resources.wrench
 import adtclient.composeapp.generated.resources.settings
 import androidx.compose.foundation.layout.Box
@@ -46,8 +47,15 @@ import com.adt.adtclient.feature.promotions.presentation.PromotionsScreen
 import com.adt.adtclient.feature.promotions.presentation.PromotionsViewModel
 import com.adt.adtclient.feature.profile.presentation.ProfileScreen
 import com.adt.adtclient.feature.profile.presentation.ProfileViewModel
+import com.adt.adtclient.feature.catalog.presentation.list.ProductListScreen
+import com.adt.adtclient.feature.catalog.presentation.list.ProductListViewModel
+import com.adt.adtclient.feature.catalog.presentation.detail.ProductDetailScreen
+import com.adt.adtclient.feature.catalog.presentation.detail.ProductDetailViewModel
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -73,13 +81,16 @@ object NavRoutes {
     const val MAINTENANCE = "maintenance"
     const val CREATE_MAINTENANCE = "create_maintenance"
     const val CREATE_PAPELETA = "create_papeleta"
+    const val CATALOG = "catalog"
+    const val PRODUCT_DETAIL = "catalog/product/{productId}"
 }
 
-// Bottom tabs: Préstamo, Vehículo, Promos, Perfil
+// Bottom tabs: Préstamo, Vehículo, Promos, Tienda, Perfil
 private val bottomTabs = listOf(
     NavRoutes.HOME,
     NavRoutes.DOCUMENTS,
     NavRoutes.PROMOTIONS,
+    NavRoutes.CATALOG,
     NavRoutes.PROFILE
 )
 
@@ -90,6 +101,7 @@ private val pillTabs = listOf(
     PillTab(route = NavRoutes.HOME, icon = Res.drawable.money_bag, label = "Préstamo"),
     PillTab(route = NavRoutes.DOCUMENTS, icon = Res.drawable.google_docs, label = "Vehículo"),
     PillTab(route = NavRoutes.PROMOTIONS, icon = Res.drawable.limited_offer, label = "Promos"),
+    PillTab(route = NavRoutes.CATALOG, icon = Res.drawable.shopping_bag, label = "Tienda"),
     PillTab(route = NavRoutes.PROFILE, icon = Res.drawable.account, label = "Perfil")
 )
 
@@ -393,6 +405,49 @@ fun App() {
                 composable(NavRoutes.PROFILE) {
                     val viewModel = koinViewModel<ProfileViewModel>()
                     ProfileScreen(
+                        viewModel = viewModel,
+                        onNavigateToLogin = {
+                            navController.navigate(NavRoutes.LOGIN) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(NavRoutes.CATALOG) {
+                    val viewModel = koinViewModel<ProductListViewModel>()
+                    val sessionManager = koinInject<SessionManager>()
+                    val loanVm = koinViewModel<com.adt.adtclient.feature.loan.presentation.home.LoanViewModel>()
+                    val loanState by loanVm.uiState.collectAsStateWithLifecycle()
+                    val unreadCount = (loanState as? com.adt.adtclient.core.ui.UiState.Success)?.data?.unreadCount ?: 0
+
+                    ProductListScreen(
+                        viewModel = viewModel,
+                        customerName = sessionManager.getCustomerName(),
+                        onNavigateToLogin = {
+                            navController.navigate(NavRoutes.LOGIN) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        },
+                        onNavigateToNotifications = navigateToNotifications,
+                        onNavigateToProfile = navigateToProfile,
+                        onNavigateToDetail = { productId ->
+                            navController.navigate("catalog/product/$productId")
+                        },
+                        unreadCount = unreadCount
+                    )
+                }
+
+                composable(
+                    route = NavRoutes.PRODUCT_DETAIL,
+                    arguments = listOf(navArgument("productId") { type = NavType.IntType })
+                ) { backStackEntry ->
+                    val productId = backStackEntry.arguments?.getInt("productId") ?: 0
+                    val viewModel = koinViewModel<ProductDetailViewModel>(
+                        parameters = { parametersOf(productId) }
+                    )
+                    ProductDetailScreen(
                         viewModel = viewModel,
                         onNavigateToLogin = {
                             navController.navigate(NavRoutes.LOGIN) {

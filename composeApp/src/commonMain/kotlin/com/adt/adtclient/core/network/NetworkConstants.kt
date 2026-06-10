@@ -24,6 +24,7 @@ object NetworkConstants {
     const val MAINTENANCE_LINES = "v1/maintenance/lines"
     const val MAINTENANCE_RECORD = "v1/maintenance/record"
     const val REGISTER_FCM = "v1/fcm/register"
+    const val CATALOG_PRODUCTS = "v1/catalog/products"
 
     // Timeouts
     const val CONNECT_TIMEOUT_MS = 30_000L

@@ -118,6 +118,26 @@ class ApiService(private val httpClient: HttpClient) {
         }.body()
     }
 
+    suspend fun getCatalogProducts(
+        query: String?,
+        page: Int,
+        pageSize: Int,
+        categoryId: Int?,
+        vehicleModelId: Int?
+    ): ApiResponse<CatalogProductsDataDto> {
+        return httpClient.get(NetworkConstants.CATALOG_PRODUCTS) {
+            if (!query.isNullOrBlank()) parameter("q", query)
+            parameter("page", page)
+            parameter("pageSize", pageSize)
+            if (categoryId != null) parameter("categoryId", categoryId)
+            if (vehicleModelId != null) parameter("vehicleModelId", vehicleModelId)
+        }.body()
+    }
+
+    suspend fun getCatalogProductDetail(productId: Int): ApiResponse<CatalogProductDetailDataDto> {
+        return httpClient.get("${NetworkConstants.CATALOG_PRODUCTS}/$productId").body()
+    }
+
     suspend fun registerFcm(request: RegisterFcmRequest): Unit {
         try {
             val jsonString = kotlinx.serialization.json.Json.encodeToString(RegisterFcmRequest.serializer(), request)
