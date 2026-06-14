@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 
 data class ProductListUiState(
     val loading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val items: List<Product> = emptyList(),
     val error: String? = null,
     val isLoadingMore: Boolean = false,
@@ -42,10 +43,6 @@ class ProductListViewModel(
 
     private var searchJob: Job? = null
 
-    init {
-        loadProducts(resetPage = true)
-    }
-
     fun onQueryChange(query: String) {
         _uiState.update { it.copy(query = query) }
         searchJob?.cancel()
@@ -61,19 +58,21 @@ class ProductListViewModel(
         loadProducts(resetPage = false)
     }
 
-    fun retry() = loadProducts(resetPage = true)
+    fun retry() = loadProducts(resetPage = true, isRefresh = false)
 
-    private fun loadProducts(resetPage: Boolean) {
+    fun onPullRefresh() = loadProducts(resetPage = true, isRefresh = true)
+
+    private fun loadProducts(resetPage: Boolean, isRefresh: Boolean = false) {
         viewModelScope.launch {
             val state = _uiState.value
             val page = if (resetPage) 1 else state.currentPage + 1
 
-            if (resetPage) {
-                _uiState.update {
+            when {
+                isRefresh -> _uiState.update { it.copy(isRefreshing = true, error = null) }
+                resetPage -> _uiState.update {
                     it.copy(loading = true, error = null, items = emptyList(), currentPage = 1, endReached = false)
                 }
-            } else {
-                _uiState.update { it.copy(isLoadingMore = true) }
+                else -> _uiState.update { it.copy(isLoadingMore = true) }
             }
 
             catalogRepository.getProducts(
@@ -87,6 +86,7 @@ class ProductListViewModel(
                     val newItems = if (resetPage) productPage.items else current.items + productPage.items
                     current.copy(
                         loading = false,
+                        isRefreshing = false,
                         isLoadingMore = false,
                         items = newItems,
                         currentPage = page,
@@ -101,7 +101,7 @@ class ProductListViewModel(
                     _navigateToLogin.emit(Unit)
                 } else {
                     _uiState.update {
-                        it.copy(loading = false, isLoadingMore = false, error = error.message ?: "Error inesperado")
+                        it.copy(loading = false, isRefreshing = false, isLoadingMore = false, error = error.message ?: "Error inesperado")
                     }
                 }
             }

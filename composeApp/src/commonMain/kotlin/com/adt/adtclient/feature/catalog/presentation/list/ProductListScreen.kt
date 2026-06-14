@@ -25,10 +25,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -80,6 +84,10 @@ fun ProductListScreen(
         viewModel.navigateToLogin.collectLatest { onNavigateToLogin() }
     }
 
+    LaunchedEffect(Unit) {
+        viewModel.retry()
+    }
+
     ProductListContent(
         uiState = uiState,
         customerName = customerName,
@@ -89,10 +97,12 @@ fun ProductListScreen(
         onQueryChange = viewModel::onQueryChange,
         onLoadNextPage = viewModel::loadNextPage,
         onRetry = viewModel::retry,
+        onRefresh = viewModel::onPullRefresh,
         unreadCount = unreadCount
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductListContent(
     uiState: ProductListUiState,
@@ -103,8 +113,11 @@ fun ProductListContent(
     onQueryChange: (String) -> Unit,
     onLoadNextPage: () -> Unit,
     onRetry: () -> Unit,
+    onRefresh: () -> Unit,
     unreadCount: Int = 0
 ) {
+    val pullState = rememberPullToRefreshState()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -132,38 +145,53 @@ fun ProductListContent(
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         )
 
-        when {
-            uiState.loading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Brand700)
+        PullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = onRefresh,
+            state = pullState,
+            modifier = Modifier.fillMaxSize(),
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = pullState,
+                    isRefreshing = uiState.isRefreshing,
+                    color = Brand700,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+            }
+        ) {
+            when {
+                uiState.loading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Brand700)
+                    }
                 }
-            }
 
-            uiState.error != null && uiState.items.isEmpty() -> {
-                ErrorFullScreen(
-                    title = "Error al cargar",
-                    message = uiState.error,
-                    onRetry = onRetry,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+                uiState.error != null && uiState.items.isEmpty() -> {
+                    ErrorFullScreen(
+                        title = "Error al cargar",
+                        message = uiState.error,
+                        onRetry = onRetry,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
 
-            uiState.items.isEmpty() -> {
-                EmptyStateView(
-                    icon = "🛍️",
-                    title = "Sin productos",
-                    subtitle = "No encontramos productos para tu búsqueda.",
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+                uiState.items.isEmpty() -> {
+                    EmptyStateView(
+                        icon = "🛍️",
+                        title = "Sin productos",
+                        subtitle = "No encontramos productos para tu búsqueda.",
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
 
-            else -> {
-                ProductGrid(
-                    items = uiState.items,
-                    isLoadingMore = uiState.isLoadingMore,
-                    onItemClick = onNavigateToDetail,
-                    onLoadNextPage = onLoadNextPage
-                )
+                else -> {
+                    ProductGrid(
+                        items = uiState.items,
+                        isLoadingMore = uiState.isLoadingMore,
+                        onItemClick = onNavigateToDetail,
+                        onLoadNextPage = onLoadNextPage
+                    )
+                }
             }
         }
     }
@@ -387,7 +415,8 @@ private fun PreviewProductListSuccess() {
             onNavigateToDetail = {},
             onQueryChange = {},
             onLoadNextPage = {},
-            onRetry = {}
+            onRetry = {},
+            onRefresh = {}
         )
     }
 }
@@ -404,7 +433,8 @@ private fun PreviewProductListLoading() {
             onNavigateToDetail = {},
             onQueryChange = {},
             onLoadNextPage = {},
-            onRetry = {}
+            onRetry = {},
+            onRefresh = {}
         )
     }
 }
@@ -421,7 +451,8 @@ private fun PreviewProductListEmpty() {
             onNavigateToDetail = {},
             onQueryChange = {},
             onLoadNextPage = {},
-            onRetry = {}
+            onRetry = {},
+            onRefresh = {}
         )
     }
 }
@@ -438,7 +469,8 @@ private fun PreviewProductListError() {
             onNavigateToDetail = {},
             onQueryChange = {},
             onLoadNextPage = {},
-            onRetry = {}
+            onRetry = {},
+            onRefresh = {}
         )
     }
 }
