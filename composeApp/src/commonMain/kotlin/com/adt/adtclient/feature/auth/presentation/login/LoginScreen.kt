@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import adtclient.composeapp.generated.resources.Res
 import adtclient.composeapp.generated.resources.adt_auth
+import adtclient.composeapp.generated.resources.adt_auth_v1
 import adtclient.composeapp.generated.resources.dashboard
 import adtclient.composeapp.generated.resources.guaranteed
 import adtclient.composeapp.generated.resources.secure
@@ -153,10 +154,10 @@ fun LoginContent(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.50f)
+                .fillMaxHeight(0.40f)
         ) {
             Image(
-                painter = painterResource(Res.drawable.adt_auth),
+                painter = painterResource(Res.drawable.adt_auth_v1),
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()

@@ -92,8 +92,8 @@ android {
         applicationId = "com.adt.adtclient"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 6
-        versionName = "1.0.6"
+        versionCode = 8
+        versionName = "1.0.8"
     }
     packaging {
         resources {
