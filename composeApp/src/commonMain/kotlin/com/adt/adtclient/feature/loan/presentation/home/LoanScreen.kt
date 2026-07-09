@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,11 +56,16 @@ import com.adt.adtclient.core.ui.theme.Brand900
 import com.adt.adtclient.core.ui.theme.ErrorDark
 import com.adt.adtclient.core.ui.theme.ErrorLight
 import com.adt.adtclient.core.ui.theme.NeutralBlack
+import com.adt.adtclient.core.ui.theme.NeutralGray100
+import com.adt.adtclient.core.ui.theme.NeutralGray600
 import com.adt.adtclient.core.ui.theme.NeutralWhite
 import com.adt.adtclient.core.ui.theme.PurpleDark
 import com.adt.adtclient.core.ui.theme.PurpleDark900
 import com.adt.adtclient.core.ui.theme.SuccessDark
 import com.adt.adtclient.core.ui.theme.SuccessLight
+import com.adt.adtclient.core.ui.theme.WarningDark
+import com.adt.adtclient.core.ui.theme.WarningLight
+import com.adt.adtclient.domain.model.CapturaStatus
 import com.adt.adtclient.domain.model.Customer
 import com.adt.adtclient.domain.model.Installment
 import com.adt.adtclient.domain.model.InstallmentStatus
@@ -91,6 +97,7 @@ fun LoanScreen(
     onOpenUpload: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val capturaStatus by viewModel.capturaStatus.collectAsStateWithLifecycle()
 
     // Token expired → navigate to login
     LaunchedEffect(Unit) {
@@ -102,6 +109,12 @@ fun LoanScreen(
     // isRefreshing is derived directly from uiState so the overlay and the
     // pull indicator always stay in sync with the ViewModel
     val isRefreshing = uiState is UiState.Loading
+
+    // The captura alert is shown once per active capture. Keyed by the
+    // current capture's id so a new capture (different id) re-triggers it.
+    var dismissedCaptureId by remember { mutableStateOf<Int?>(null) }
+    val activeCaptura = capturaStatus?.takeIf { it.isInCaptura }
+    val showCapturaAlert = activeCaptura != null && activeCaptura.currentCapture?.id != dismissedCaptureId
 
     when (val state = uiState) {
         is UiState.Loading -> {
@@ -121,16 +134,24 @@ fun LoanScreen(
         }
 
         is UiState.Success -> {
-            LoanContent(
-                loan = state.data,
-                platformActions = platformActions,
-                customerName = customerName,
-                onNavigateToNotifications = onNavigateToNotifications,
-                onNavigateToProfile = onNavigateToProfile,
-                onRetry = { viewModel.loadLoan() },
-                isRefreshing = isRefreshing,
-                onOpenUpload = onOpenUpload
-            )
+            if (showCapturaAlert && activeCaptura != null) {
+                CapturaAlertFullScreen(
+                    captura = activeCaptura,
+                    onContinue = { dismissedCaptureId = activeCaptura.currentCapture?.id }
+                )
+            } else {
+                LoanContent(
+                    loan = state.data,
+                    capturaStatus = capturaStatus,
+                    platformActions = platformActions,
+                    customerName = customerName,
+                    onNavigateToNotifications = onNavigateToNotifications,
+                    onNavigateToProfile = onNavigateToProfile,
+                    onRetry = { viewModel.loadLoan() },
+                    isRefreshing = isRefreshing,
+                    onOpenUpload = onOpenUpload
+                )
+            }
         }
 
         is UiState.Idle -> { /* Should not happen */ }
@@ -145,6 +166,7 @@ fun LoanScreen(
 @Composable
 private fun LoanContent(
     loan: Loan,
+    capturaStatus: CapturaStatus? = null,
     platformActions: PlatformActions,
     customerName: String,
     onNavigateToNotifications: () -> Unit,
@@ -265,6 +287,14 @@ private fun LoanContent(
 
                             PaymentStatusBadge(hasOverdueInstallments = loan.cuotasRetrasadas > 0)
                         }
+
+                        capturaStatus?.let { captura ->
+                            if (captura.totalCapturesCount > 0) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                CapturaInfoRow(captura)
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(12.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -517,6 +547,191 @@ private fun PaymentStatusBadge(hasOverdueInstallments: Boolean) {
             color = textColor
         )
     }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CapturaInfoRow
+//
+// Shown inside the payment card when the vehicle has any capture history.
+// Displays how many times it has been captured and, if it is currently in
+// captura, a red flag badge.
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun CapturaInfoRow(captura: CapturaStatus) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (captura.isInCaptura) ErrorLight else NeutralGray100)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "Historial de capturas: ${captura.totalCapturesCount}",
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = if (captura.isInCaptura) ErrorDark else NeutralBlack
+        )
+
+        if (captura.isInCaptura) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(ErrorDark)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "En captura",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = NeutralWhite
+                )
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CapturaAlertFullScreen
+//
+// Full-screen alert shown when the vehicle is currently in captura. Blocks
+// the loan content until the user acknowledges it via "Continuar".
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun CapturaAlertFullScreen(
+    captura: CapturaStatus,
+    onContinue: () -> Unit
+) {
+    val current = captura.currentCapture
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(NeutralWhite)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(CircleShape)
+                    .background(ErrorLight),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "!",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = ErrorDark
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "Vehículo en captura",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = ErrorDark,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Tu vehículo con placa ${captura.plate} se encuentra actualmente capturado.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = NeutralBlack,
+                textAlign = TextAlign.Center
+            )
+
+            if (current != null) {
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = WarningLight),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        CapturaDetailLine(label = "Tipo", value = current.captureTypeLabel)
+                        CapturaDetailLine(label = "Estado", value = current.stateLabel)
+                        CapturaDetailLine(label = "Fecha", value = current.capturedAt)
+                        if (current.intervencionMonto > 0) {
+                            CapturaDetailLine(
+                                label = "Monto de intervención",
+                                value = "S/ ${formatAmount(current.intervencionMonto)}"
+                            )
+                        }
+
+                        if (current.reasons.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Motivos",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = WarningDark
+                            )
+                            current.reasons.forEach { reason ->
+                                Text(
+                                    text = "• $reason",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = NeutralBlack,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            Button(
+                onClick = onContinue,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand400)
+            ) {
+                Text(
+                    text = "Continuar",
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CapturaDetailLine(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = NeutralGray600
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = NeutralBlack
+        )
+    }
+    Spacer(modifier = Modifier.height(4.dp))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

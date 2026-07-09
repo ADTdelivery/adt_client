@@ -6,6 +6,7 @@ import com.adt.adtclient.core.storage.SessionManager
 import com.adt.adtclient.core.ui.UiState
 import com.adt.adtclient.data.cache.LoanCache
 import com.adt.adtclient.domain.model.*
+import com.adt.adtclient.domain.repository.CapturaStatusRepository
 import com.adt.adtclient.domain.repository.LoanRepository
 import com.adt.adtclient.feature.loan.presentation.home.LoanViewModel
 import com.russhwolf.settings.MapSettings
@@ -74,12 +75,18 @@ class LoanViewModelTest {
         override suspend fun getCachedLoan(plate: String): Loan? = cachedLoan
     }
 
+    private fun createFakeCapturaStatusRepo(): CapturaStatusRepository = object : CapturaStatusRepository {
+        override suspend fun getCapturaStatus(plate: String): Result<CapturaStatus> =
+            Result.failure(ApiException(ApiErrorCodes.SERVICE_UNAVAILABLE, "not available in tests"))
+    }
+
     @Test
     fun init_loads_loan_and_emits_Success_state() = runTest {
         val loan = makeLoan()
         val vm = LoanViewModel(
             createFakeRepo(Result.success(loan)),
-            createSessionManager()
+            createSessionManager(),
+            createFakeCapturaStatusRepo()
         )
         advanceUntilIdle()
 
@@ -98,7 +105,7 @@ class LoanViewModelTest {
             }
             override suspend fun getCachedLoan(plate: String): Loan? = cached
         }
-        val vm = LoanViewModel(repo, createSessionManager())
+        val vm = LoanViewModel(repo, createSessionManager(), createFakeCapturaStatusRepo())
 
         // Advance past cache but not network
         testDispatcher.scheduler.advanceTimeBy(100)
@@ -118,7 +125,7 @@ class LoanViewModelTest {
         val repo = createFakeRepo(
             Result.failure(ApiException(ApiErrorCodes.TOKEN_EXPIRED, "Token expired"))
         )
-        val vm = LoanViewModel(repo, createSessionManager())
+        val vm = LoanViewModel(repo, createSessionManager(), createFakeCapturaStatusRepo())
 
         var navigated = false
         val job = launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
@@ -136,7 +143,7 @@ class LoanViewModelTest {
         val repo = createFakeRepo(
             Result.failure(ApiException(ApiErrorCodes.TOKEN_EXPIRED, "Token expired"))
         )
-        val vm = LoanViewModel(repo, sm)
+        val vm = LoanViewModel(repo, sm, createFakeCapturaStatusRepo())
 
         // Consume navigation event
         val job = launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) { vm.navigateToLogin.collect { } }
@@ -153,7 +160,7 @@ class LoanViewModelTest {
             Result.failure(ApiException(ApiErrorCodes.INTERNAL_ERROR, "Server down")),
             cachedLoan = cached
         )
-        val vm = LoanViewModel(repo, createSessionManager())
+        val vm = LoanViewModel(repo, createSessionManager(), createFakeCapturaStatusRepo())
         advanceUntilIdle()
 
         // Should keep cached success, not show error
@@ -166,7 +173,7 @@ class LoanViewModelTest {
             Result.failure(ApiException(ApiErrorCodes.INTERNAL_ERROR, "Server down")),
             cachedLoan = null
         )
-        val vm = LoanViewModel(repo, createSessionManager())
+        val vm = LoanViewModel(repo, createSessionManager(), createFakeCapturaStatusRepo())
         advanceUntilIdle()
 
         assertIs<UiState.Error>(vm.uiState.value)
@@ -184,7 +191,7 @@ class LoanViewModelTest {
             }
             override suspend fun getCachedLoan(plate: String): Loan? = loan
         }
-        val vm = LoanViewModel(repo, createSessionManager())
+        val vm = LoanViewModel(repo, createSessionManager(), createFakeCapturaStatusRepo())
         advanceUntilIdle()
 
         assertEquals(1, apiCallCount, "API should be called even when cache exists")

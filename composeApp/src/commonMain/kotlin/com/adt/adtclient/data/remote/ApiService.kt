@@ -28,6 +28,12 @@ class ApiService(private val httpClient: HttpClient) {
         return httpClient.get(NetworkConstants.APP_VERSION).body()
     }
 
+    suspend fun getAppImage(code: String): ApiResponse<AppImageDto> {
+        return httpClient.get(NetworkConstants.APP_IMAGES) {
+            parameter("code", code)
+        }.body()
+    }
+
     suspend fun getLoanByPlate(plate: String): ApiResponse<LoanResponseDto> {
         return httpClient.get(NetworkConstants.LOANS) {
             parameter("plate", plate)
@@ -36,6 +42,12 @@ class ApiService(private val httpClient: HttpClient) {
 
     suspend fun getDocuments(plate: String): ApiResponse<DocumentsResponseDto> {
         return httpClient.get(NetworkConstants.DOCUMENTS) {
+            parameter("plate", plate)
+        }.body()
+    }
+
+    suspend fun getVehicleCapturaStatus(plate: String): ApiResponse<CapturaStatusResponseDto> {
+        return httpClient.get(NetworkConstants.VEHICLE_CAPTURA_STATUS) {
             parameter("plate", plate)
         }.body()
     }

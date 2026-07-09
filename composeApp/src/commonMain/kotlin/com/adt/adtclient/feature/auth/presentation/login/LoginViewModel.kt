@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.adt.adtclient.core.network.ApiErrorCodes
 import com.adt.adtclient.core.network.ApiException
 import com.adt.adtclient.core.storage.SessionManager
+import com.adt.adtclient.domain.repository.AppImageRepository
 import com.adt.adtclient.domain.repository.AuthRepository
 import com.adt.adtclient.domain.repository.LoanRepository
 import com.adt.adtclient.domain.util.PlateValidator
@@ -22,14 +23,20 @@ class LoginViewModel(
     private val sessionManager: SessionManager,
     private val platformActions: com.adt.adtclient.core.platform.PlatformActions,
     private val deviceInfoProvider: com.adt.adtclient.core.network.DeviceInfoProvider,
+    private val appImageRepository: AppImageRepository,
 ) : ViewModel() {
+
+    companion object {
+        private const val HERO_IMAGE_CODE = "LOGIN"
+    }
 
     data class LoginUiState(
         val plateInput: String = "",
         val isButtonEnabled: Boolean = false,
         val isLoading: Boolean = false,
         val fieldError: String? = null,
-        val navigateToHome: Boolean = false
+        val navigateToHome: Boolean = false,
+        val heroImageUrl: String? = null
     )
 
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -38,6 +45,22 @@ class LoginViewModel(
     // Global errors (no network, 500) → shown via Dialog
     private val _globalError = MutableSharedFlow<String>()
     val globalError = _globalError.asSharedFlow()
+
+    init {
+        loadHeroImage()
+    }
+
+    private fun loadHeroImage() {
+        viewModelScope.launch {
+            appImageRepository.getAppImage(HERO_IMAGE_CODE)
+                .onSuccess { image ->
+                    _uiState.update { it.copy(heroImageUrl = image.imageUrl) }
+                }
+                .onFailure {
+                    // Keep heroImageUrl null — UI falls back to the local drawable
+                }
+        }
+    }
 
     fun onPlateChanged(raw: String) {
         val filtered = PlateValidator.filterInput(raw)

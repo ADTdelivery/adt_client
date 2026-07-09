@@ -58,9 +58,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
 import adtclient.composeapp.generated.resources.Res
 import adtclient.composeapp.generated.resources.adt_auth
 import adtclient.composeapp.generated.resources.adt_auth_v1
+import adtclient.composeapp.generated.resources.adt_logo_transparent
 import adtclient.composeapp.generated.resources.dashboard
 import adtclient.composeapp.generated.resources.guaranteed
 import adtclient.composeapp.generated.resources.secure
@@ -156,25 +161,47 @@ fun LoginContent(
                 .fillMaxWidth()
                 .fillMaxHeight(0.40f)
         ) {
-            Image(
-                painter = painterResource(Res.drawable.adt_auth_v1),
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        alpha = imageAlpha.value
-                        scaleX = imageScale.value
-                        scaleY = imageScale.value
+            if (uiState.heroImageUrl != null) {
+                val platformContext = LocalPlatformContext.current
+                AsyncImage(
+                    model = remember(uiState.heroImageUrl) {
+                        ImageRequest.Builder(platformContext)
+                            .data(uiState.heroImageUrl)
+                            .memoryCachePolicy(CachePolicy.DISABLED)
+                            .diskCachePolicy(CachePolicy.DISABLED)
+                            .build()
                     },
-                contentScale = ContentScale.Crop
-            )
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = imageAlpha.value
+                            scaleX = imageScale.value
+                            scaleY = imageScale.value
+                        },
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Image(
+                    painter = painterResource(Res.drawable.adt_auth),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = imageAlpha.value
+                            scaleX = imageScale.value
+                            scaleY = imageScale.value
+                        },
+                    contentScale = ContentScale.Crop
+                )
+            }
         }
 
         // 2. Main Content Card
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.68f)
+                .fillMaxHeight(0.64f)
                 .align(Alignment.BottomCenter)
                 .graphicsLayer {
                     translationY = cardOffsetY.value

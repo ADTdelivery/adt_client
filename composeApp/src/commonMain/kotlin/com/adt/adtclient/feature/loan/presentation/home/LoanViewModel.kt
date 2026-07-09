@@ -6,7 +6,9 @@ import com.adt.adtclient.core.network.ApiErrorCodes
 import com.adt.adtclient.core.network.ApiException
 import com.adt.adtclient.core.storage.SessionManager
 import com.adt.adtclient.core.ui.UiState
+import com.adt.adtclient.domain.model.CapturaStatus
 import com.adt.adtclient.domain.model.Loan
+import com.adt.adtclient.domain.repository.CapturaStatusRepository
 import com.adt.adtclient.domain.repository.LoanRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,11 +19,15 @@ import kotlinx.coroutines.launch
 
 class LoanViewModel(
     private val loanRepository: LoanRepository,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val capturaStatusRepository: CapturaStatusRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<UiState<Loan>>(UiState.Loading)
     val uiState: StateFlow<UiState<Loan>> = _uiState.asStateFlow()
+
+    private val _capturaStatus = MutableStateFlow<CapturaStatus?>(null)
+    val capturaStatus: StateFlow<CapturaStatus?> = _capturaStatus.asStateFlow()
 
     private val _navigateToLogin = MutableSharedFlow<Unit>()
     val navigateToLogin = _navigateToLogin.asSharedFlow()
@@ -64,6 +70,18 @@ class LoanViewModel(
                         }
                     }
                 }
+
+            loadCapturaStatus()
         }
+    }
+
+    private suspend fun loadCapturaStatus() {
+        capturaStatusRepository.getCapturaStatus(plate)
+            .onSuccess { _capturaStatus.value = it }
+            .onFailure {
+                // Non-critical: module may not be installed on backend (503) or plate
+                // not found. Silently keep the previous/null state.
+                _capturaStatus.value = null
+            }
     }
 }
