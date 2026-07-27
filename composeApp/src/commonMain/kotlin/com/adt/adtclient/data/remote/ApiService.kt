@@ -52,6 +52,27 @@ class ApiService(private val httpClient: HttpClient) {
         }.body()
     }
 
+    suspend fun getMaintenancePendientes(plate: String): ApiResponse<List<PendingMaintenanceDto>> {
+        return httpClient.get(NetworkConstants.MAINTENANCE_PREVENTIVO_PENDIENTES) {
+            parameter("plate", plate)
+        }.body()
+    }
+
+    suspend fun getMaintenanceOrigenes(): ApiResponse<List<MaintenanceOrigenDto>> {
+        return httpClient.get(NetworkConstants.MAINTENANCE_PREVENTIVO_ORIGENES).body()
+    }
+
+    suspend fun registerMaintenanceAtencion(request: MaintenanceAtencionRequest): ApiResponse<MaintenanceAtencionResponseDto> {
+        val jsonString = kotlinx.serialization.json.Json.encodeToString(MaintenanceAtencionRequest.serializer(), request)
+        return httpClient.post(NetworkConstants.MAINTENANCE_PREVENTIVO_ATENCION) {
+            // Odoo route is declared as type='http': a Content-Type: application/json
+            // header makes Odoo route it through the JSON-RPC dispatcher instead,
+            // which this http-type route rejects with a 400. Send the JSON body as
+            // raw text/plain bytes instead, same as registerPayment/registerPapeleta.
+            setBody(io.ktor.http.content.ByteArrayContent(jsonString.toByteArray(Charsets.UTF_8), contentType = ContentType.Text.Plain))
+        }.body()
+    }
+
     suspend fun getNotifications(
         page: Int = 1,
         pageSize: Int = 20,

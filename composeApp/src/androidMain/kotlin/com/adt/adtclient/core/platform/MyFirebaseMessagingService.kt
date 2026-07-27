@@ -40,11 +40,18 @@ class MyFirebaseMessagingService : FirebaseMessagingService(), KoinComponent {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
-        
+
         val title = message.notification?.title ?: message.data["title"] ?: "Notificación"
         val body = message.notification?.body ?: message.data["body"] ?: ""
+        val deepLink = message.data["deep_link"]
+        val tipo = message.data["tipo"]
 
-        sendNotification(title, body)
+        android.util.Log.d(
+            TAG,
+            "[MantPreventivo] onMessageReceived: tipo=$tipo title=\"$title\" deepLink=$deepLink data=${message.data}"
+        )
+
+        sendNotification(title, body, deepLink)
     }
 
     override fun onDestroy() {
@@ -73,9 +80,15 @@ class MyFirebaseMessagingService : FirebaseMessagingService(), KoinComponent {
         }
     }
 
-    private fun sendNotification(title: String, body: String) {
+    private fun sendNotification(title: String, body: String, deepLink: String? = null) {
         val intent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            if (!deepLink.isNullOrBlank()) {
+                putExtra(MainActivity.EXTRA_DEEP_LINK, deepLink)
+                android.util.Log.d(TAG, "[MantPreventivo] sendNotification: attaching deepLink extra=$deepLink")
+            } else {
+                android.util.Log.d(TAG, "[MantPreventivo] sendNotification: no deep_link in payload, plain notification")
+            }
         }
         val pendingIntent = PendingIntent.getActivity(
             this, 0, intent,
@@ -102,6 +115,8 @@ class MyFirebaseMessagingService : FirebaseMessagingService(), KoinComponent {
             notificationManager.createNotificationChannel(channel)
         }
 
-        notificationManager.notify(System.currentTimeMillis().toInt(), notificationBuilder.build())
+        val notificationId = System.currentTimeMillis().toInt()
+        notificationManager.notify(notificationId, notificationBuilder.build())
+        android.util.Log.d(TAG, "[MantPreventivo] sendNotification: posted to tray, id=$notificationId")
     }
 }

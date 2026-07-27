@@ -12,5 +12,5 @@ data class Notification(
     val createdAt: String
 )
 
-enum class NotificationType { PAYMENT_DUE, PROMOTION, SYSTEM, INFO }
+enum class NotificationType { PAYMENT_DUE, PROMOTION, SYSTEM, INFO, MAINTENANCE }
 enum class LinkType { DEEP_LINK, EXTERNAL, WHATSAPP,  NONE }

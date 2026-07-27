@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,11 @@ import com.adt.adtclient.feature.catalog.presentation.list.ProductListScreen
 import com.adt.adtclient.feature.catalog.presentation.list.ProductListViewModel
 import com.adt.adtclient.feature.catalog.presentation.detail.ProductDetailScreen
 import com.adt.adtclient.feature.catalog.presentation.detail.ProductDetailViewModel
+import com.adt.adtclient.feature.preventivemaintenance.presentation.PreventiveMaintenanceScreen
+import com.adt.adtclient.feature.preventivemaintenance.presentation.PreventiveMaintenanceViewModel
+import com.adt.adtclient.core.platform.PendingDeepLink
+import com.adt.adtclient.core.platform.MaintLog
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import org.koin.compose.koinInject
@@ -58,6 +64,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -83,6 +90,7 @@ object NavRoutes {
     const val CREATE_PAPELETA = "create_papeleta"
     const val CATALOG = "catalog"
     const val PRODUCT_DETAIL = "catalog/product/{productId}"
+    const val MAINTENANCE_PREVENTIVO = "catalog/mantenimiento-preventivo?reglaId={reglaId}"
 }
 
 // Bottom tabs: Préstamo, Vehículo, Promos, Tienda, Perfil
@@ -105,6 +113,46 @@ private val pillTabs = listOf(
     PillTab(route = NavRoutes.PROFILE, icon = Res.drawable.account, label = "Perfil")
 )
 
+// Handles both the in-app notifications feed and the system push tap: the raw
+// deep link ("adt://mantenimiento/campana/42?vehicle_id=7&regla_id=3&es_oferta=1")
+// is never registered as a Compose NavDeepLink (that would require android.net.Uri,
+// unavailable in commonMain) — instead it's parsed with plain string ops and
+// translated into an internal route, first hopping through Catálogo so "back" from
+// the full screen lands on the Productos tab as requested.
+// onShown is called right before navigating so the "auto-open on Catálogo entry"
+// flow (see composable(NavRoutes.CATALOG) below) knows a pending-maintenance
+// full screen was already surfaced this session and doesn't shove the user
+// back into it the moment they press back from here.
+private fun handleMaintenanceDeepLink(navController: NavHostController, rawLink: String, onShown: () -> Unit) {
+    MaintLog.d("App", "handleMaintenanceDeepLink: received rawLink=$rawLink")
+    if (!rawLink.contains("mantenimiento/campana")) {
+        MaintLog.d("App", "handleMaintenanceDeepLink: link does not match mantenimiento/campana pattern, ignoring")
+        return
+    }
+    val reglaId = extractQueryParam(rawLink, "regla_id")?.toIntOrNull() ?: -1
+    MaintLog.d("App", "handleMaintenanceDeepLink: parsed reglaId=$reglaId")
+    try {
+        MaintLog.d("App", "handleMaintenanceDeepLink: navigating to ${NavRoutes.CATALOG} (Productos)")
+        navController.navigate(NavRoutes.CATALOG) { launchSingleTop = true }
+        val target = "catalog/mantenimiento-preventivo?reglaId=$reglaId"
+        MaintLog.d("App", "handleMaintenanceDeepLink: navigating to full screen route=$target")
+        onShown()
+        navController.navigate(target)
+        MaintLog.d("App", "handleMaintenanceDeepLink: navigation dispatched successfully")
+    } catch (e: IllegalArgumentException) {
+        // Malformed/unregistered route coming from backend payload; ignore.
+        MaintLog.e("App", "handleMaintenanceDeepLink: navigation failed, malformed/unregistered route", e)
+    }
+}
+
+private fun extractQueryParam(url: String, key: String): String? {
+    val query = url.substringAfter('?', "")
+    return query.split('&')
+        .map { it.split('=', limit = 2) }
+        .firstOrNull { it.size == 2 && it[0] == key }
+        ?.get(1)
+}
+
 @Composable
 fun App() {
     setSingletonImageLoaderFactory { context ->
@@ -118,11 +166,37 @@ fun App() {
         val platformActions = koinInject<PlatformActions>()
         var forceUpdateUrl by remember { mutableStateOf<String?>(null) }
         var maintenanceMessage by remember { mutableStateOf<String?>(null) }
+        // Shared across both ways of reaching the maintenance-preventivo full
+        // screen (notification deep link vs. organically opening Catálogo, see
+        // handleMaintenanceDeepLink and composable(NavRoutes.CATALOG) below) so
+        // it only auto-opens once per session no matter which one fires first —
+        // otherwise backing out of it from one path re-triggers the other.
+        var autoShownPendingMaintenance by rememberSaveable { mutableStateOf(false) }
         val navController = rememberNavController()
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
 
         val showBottomBar = (currentRoute != null) && (currentRoute in mainScreens)
+
+        // Consume a deep link left by a system push tap (cold start or warm,
+        // see PendingDeepLink/MainActivity). Re-runs whenever a new link arrives
+        // or the route changes, and waits until we're past Splash so it doesn't
+        // race with the session-check navigation.
+        val pendingDeepLink by PendingDeepLink.flow.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingDeepLink, currentRoute) {
+            val link = pendingDeepLink
+            if (link != null) {
+                MaintLog.d(
+                    "App",
+                    "PendingDeepLink effect: link=$link currentRoute=$currentRoute " +
+                        if (currentRoute == null || currentRoute == NavRoutes.SPLASH) "(waiting, still on splash/no route)" else "(consuming now)"
+                )
+            }
+            if (link != null && currentRoute != null && currentRoute != NavRoutes.SPLASH) {
+                PendingDeepLink.clear()
+                handleMaintenanceDeepLink(navController, link) { autoShownPendingMaintenance = true }
+            }
+        }
 
         // Shared navigation lambdas for header icons
         val navigateToNotifications: () -> Unit = {
@@ -369,10 +443,15 @@ fun App() {
                         },
                         onBack = { navController.popBackStack() },
                         onNavigateDeepLink = { deepLink ->
-                            try {
-                                navController.navigate(deepLink)
-                            } catch (_: IllegalArgumentException) {
-                                // Ignore invalid internal routes coming from backend payload.
+                            MaintLog.d("App", "Notifications feed: tapped notification with deepLink=$deepLink")
+                            if (deepLink.startsWith("adt://mantenimiento/")) {
+                                handleMaintenanceDeepLink(navController, deepLink) { autoShownPendingMaintenance = true }
+                            } else {
+                                try {
+                                    navController.navigate(deepLink)
+                                } catch (_: IllegalArgumentException) {
+                                    // Ignore invalid internal routes coming from backend payload.
+                                }
                             }
                         }
                     )
@@ -422,6 +501,30 @@ fun App() {
                     val loanState by loanVm.uiState.collectAsStateWithLifecycle()
                     val unreadCount = (loanState as? com.adt.adtclient.core.ui.UiState.Success)?.data?.unreadCount ?: 0
 
+                    // Flujo B (sin notificación): al entrar a Productos, se consulta
+                    // /pendientes igual que dispararía una notificación, y si hay algo
+                    // pendiente se abre el mismo full screen automáticamente. Comparte
+                    // el flag `autoShownPendingMaintenance` con el flujo A (deep link de
+                    // notificación, ver handleMaintenanceDeepLink) para que solo se abra
+                    // una vez por sesión sin importar cuál de los dos disparó primero —
+                    // si no, al volver con "back" desde el full screen (abierto por el
+                    // otro flujo) este efecto lo reabriría de inmediato.
+                    val preventiveMaintenanceVm = koinViewModel<PreventiveMaintenanceViewModel>()
+                    val pendientesState by preventiveMaintenanceVm.uiState.collectAsStateWithLifecycle()
+                    val pendingMaintenanceItems = (pendientesState as? com.adt.adtclient.core.ui.UiState.Success)?.data ?: emptyList()
+                    LaunchedEffect(pendientesState) {
+                        val state = pendientesState
+                        if (!autoShownPendingMaintenance && state is com.adt.adtclient.core.ui.UiState.Success && state.data.isNotEmpty()) {
+                            MaintLog.d("App", "Catálogo: ${state.data.size} mantenimiento(s) pendiente(s), abriendo full screen automáticamente")
+                            autoShownPendingMaintenance = true
+                            try {
+                                // Navigate without the query part: reglaId's defaultValue (-1)
+                                // kicks in, meaning "open the pager, don't highlight any item".
+                                navController.navigate("catalog/mantenimiento-preventivo")
+                            } catch (_: IllegalArgumentException) { }
+                        }
+                    }
+
                     ProductListScreen(
                         viewModel = viewModel,
                         customerName = sessionManager.getCustomerName(),
@@ -435,7 +538,8 @@ fun App() {
                         onNavigateToDetail = { productId ->
                             navController.navigate("catalog/product/$productId")
                         },
-                        unreadCount = unreadCount
+                        unreadCount = unreadCount,
+                        pendingMaintenanceItems = pendingMaintenanceItems
                     )
                 }
 
@@ -449,6 +553,25 @@ fun App() {
                     )
                     ProductDetailScreen(
                         viewModel = viewModel,
+                        onNavigateToLogin = {
+                            navController.navigate(NavRoutes.LOGIN) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = NavRoutes.MAINTENANCE_PREVENTIVO,
+                    arguments = listOf(navArgument("reglaId") { type = NavType.IntType; defaultValue = -1 })
+                ) { backStackEntry ->
+                    val reglaId = backStackEntry.arguments?.getInt("reglaId")?.takeIf { it >= 0 }
+                    MaintLog.d("App", "Full screen opened: catalog/mantenimiento-preventivo highlightReglaId=$reglaId")
+                    val viewModel = koinViewModel<PreventiveMaintenanceViewModel>()
+                    PreventiveMaintenanceScreen(
+                        viewModel = viewModel,
+                        highlightReglaId = reglaId,
                         onNavigateToLogin = {
                             navController.navigate(NavRoutes.LOGIN) {
                                 popUpTo(0) { inclusive = true }

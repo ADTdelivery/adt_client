@@ -187,6 +187,7 @@ private fun NotificationItem(
                 NotificationType.PROMOTION -> "🏷️"
                 NotificationType.SYSTEM -> "ℹ️"
                 NotificationType.INFO -> "🔔"
+                NotificationType.MAINTENANCE -> "🔧"
             },
             modifier = Modifier.padding(top = 2.dp)
         )

@@ -43,6 +43,21 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!--
+              The backend's FCM payload sets click_action=FLUTTER_NOTIFICATION_CLICK
+              (a Flutter-convention default, unrelated to this app). When the app is
+              backgrounded/killed, Android builds the system-tray notification's tap
+              intent from the FCM payload itself and looks for a component that
+              resolves that exact action — without this filter it resolves to
+              nothing and the tap does nothing. FCM attaches the full `data` payload
+              (including deep_link) as intent extras either way, so MainActivity's
+              existing handleIntent() picks it up the same as a foreground tap.
+            -->
+            <intent-filter>
+                <action android:name="FLUTTER_NOTIFICATION_CLICK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <service

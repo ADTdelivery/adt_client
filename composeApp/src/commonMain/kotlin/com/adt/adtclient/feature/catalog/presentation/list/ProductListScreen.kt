@@ -14,11 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +69,8 @@ import com.adt.adtclient.core.ui.theme.NeutralGray900
 import com.adt.adtclient.core.ui.theme.NeutralWhite
 import com.adt.adtclient.core.ui.theme.SuccessDark
 import com.adt.adtclient.core.ui.theme.WarningDark
+import com.adt.adtclient.core.ui.theme.WhatsAppGreen
+import com.adt.adtclient.domain.model.PendingMaintenanceItem
 import com.adt.adtclient.domain.model.catalog.Product
 import kotlinx.coroutines.flow.collectLatest
 
@@ -76,7 +82,8 @@ fun ProductListScreen(
     onNavigateToNotifications: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToDetail: (Int) -> Unit,
-    unreadCount: Int = 0
+    unreadCount: Int = 0,
+    pendingMaintenanceItems: List<PendingMaintenanceItem> = emptyList()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -98,7 +105,8 @@ fun ProductListScreen(
         onLoadNextPage = viewModel::loadNextPage,
         onRetry = viewModel::retry,
         onRefresh = viewModel::onPullRefresh,
-        unreadCount = unreadCount
+        unreadCount = unreadCount,
+        pendingMaintenanceItems = pendingMaintenanceItems
     )
 }
 
@@ -114,7 +122,8 @@ fun ProductListContent(
     onLoadNextPage: () -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
-    unreadCount: Int = 0
+    unreadCount: Int = 0,
+    pendingMaintenanceItems: List<PendingMaintenanceItem> = emptyList()
 ) {
     val pullState = rememberPullToRefreshState()
 
@@ -144,6 +153,16 @@ fun ProductListContent(
                 .background(NeutralWhite)
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         )
+
+        if (pendingMaintenanceItems.isNotEmpty()) {
+            MaintenanceBanner(
+                items = pendingMaintenanceItems,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(NeutralWhite)
+                    .padding(bottom = 12.dp)
+            )
+        }
 
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
@@ -224,6 +243,112 @@ private fun SearchBar(
         ),
         modifier = modifier.height(52.dp)
     )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MaintenanceBanner — horizontal strip of pending preventive-maintenance
+// campaigns, shown above the product grid. Tapping a card opens WhatsApp
+// directly via oferta_wsp_link, same redirect used inside the full screen.
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun MaintenanceBanner(
+    items: List<PendingMaintenanceItem>,
+    modifier: Modifier = Modifier
+) {
+    val uriHandler = LocalUriHandler.current
+
+    LazyRow(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items(items, key = { it.vehicleRuleStateId }) { item ->
+            MaintenanceBannerCard(
+                item = item,
+                onClick = {
+                    item.ofertaWspLink?.takeIf { it.isNotBlank() }?.let {
+                        try { uriHandler.openUri(it) } catch (_: Exception) {}
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MaintenanceBannerCard(
+    item: PendingMaintenanceItem,
+    onClick: () -> Unit
+) {
+    val hasWsp = !item.ofertaWspLink.isNullOrBlank()
+
+    Card(
+        modifier = Modifier
+            .width(220.dp)
+            .clickable(enabled = hasWsp, onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = NeutralWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(100.dp)
+                    .background(NeutralGray100)
+            ) {
+                val imageUrl = item.ofertaImagenesUrls.firstOrNull()
+                if (imageUrl != null) {
+                    AsyncImage(
+                        model = imageUrl,
+                        contentDescription = item.reglaNombre,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(text = "🔧", fontSize = 32.sp)
+                    }
+                }
+
+                ProductBadge(
+                    text = if (item.esOferta) "Oferta" else "Pendiente",
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
+                )
+            }
+
+            Column(modifier = Modifier.padding(10.dp)) {
+                Text(
+                    text = item.ofertaTitulo?.takeIf { it.isNotBlank() } ?: item.reglaNombre,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = NeutralGray900,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = item.reglaNombre,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NeutralGray500,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (hasWsp) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Escribir por WhatsApp",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = WhatsAppGreen
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -91,6 +91,10 @@ class NotificationsViewModel(
         deepLink: String?,
         externalUrl: String? = null
     ) {
+        com.adt.adtclient.core.platform.MaintLog.d(
+            "NotificationsViewModel",
+            "onNotificationClicked: id=$notificationId linkType=$linkType deepLink=$deepLink externalUrl=$externalUrl"
+        )
         markAsRead(
             notificationId.replace(
                 "notif-",
