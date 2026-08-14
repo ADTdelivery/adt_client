@@ -40,6 +40,36 @@ class IosPlatformActions : PlatformActions {
         onResult(null)
     }
 
+    override fun pickVideo(onResult: (String?) -> Unit) {
+        // TODO: implement with PHPickerViewController (video). For now simulate
+        onResult(null)
+    }
+
+    override fun takeVideo(onResult: (String?) -> Unit) {
+        // TODO: implement with UIImagePickerController camera capture (movie). For now simulate
+        onResult(null)
+    }
+
+    override fun recordAudio(onResult: (String?) -> Unit) {
+        // TODO: implement with AVAudioRecorder + a minimal record UI. For now simulate
+        onResult(null)
+    }
+
+    override fun pickAudio(onResult: (String?) -> Unit) {
+        // TODO: implement with PHPickerViewController / UIDocumentPickerViewController. For now simulate
+        onResult(null)
+    }
+
+    override fun getMediaDurationSeconds(pathOrUri: String, onResult: (Int?) -> Unit) {
+        // TODO: implement with AVURLAsset.duration. For now unknown.
+        onResult(null)
+    }
+
+    override fun generateVideoThumbnail(pathOrUri: String, onResult: (String?) -> Unit) {
+        // TODO: implement with AVAssetImageGenerator. For now no thumbnail.
+        onResult(null)
+    }
+
     override fun downloadFile(url: String, fileName: String?) {
         val nsUrl = NSURL.URLWithString(url) ?: return
         UIApplication.sharedApplication.openURL(nsUrl)

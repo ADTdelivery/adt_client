@@ -825,6 +825,12 @@ private fun PreviewLoanContent() {
             override fun openWhatsApp(phone: String, onNotInstalled: () -> Unit) {}
             override fun pickImage(onResult: (String?) -> Unit) {}
             override fun takePhoto(onResult: (String?) -> Unit) {}
+            override fun pickVideo(onResult: (String?) -> Unit) {}
+            override fun takeVideo(onResult: (String?) -> Unit) {}
+            override fun recordAudio(onResult: (String?) -> Unit) {}
+            override fun pickAudio(onResult: (String?) -> Unit) {}
+            override fun getMediaDurationSeconds(pathOrUri: String, onResult: (Int?) -> Unit) { onResult(null) }
+            override fun generateVideoThumbnail(pathOrUri: String, onResult: (String?) -> Unit) { onResult(null) }
             override fun downloadFile(url: String, fileName: String?) {}
             override fun showToast(message: String) {}
             override fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit) {

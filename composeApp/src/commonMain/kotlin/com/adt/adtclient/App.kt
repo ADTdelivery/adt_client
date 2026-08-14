@@ -5,6 +5,7 @@ import adtclient.composeapp.generated.resources.account
 import adtclient.composeapp.generated.resources.google_docs
 import adtclient.composeapp.generated.resources.limited_offer
 import adtclient.composeapp.generated.resources.money_bag
+import adtclient.composeapp.generated.resources.secure
 import adtclient.composeapp.generated.resources.shopping_bag
 import adtclient.composeapp.generated.resources.wrench
 import adtclient.composeapp.generated.resources.settings
@@ -54,6 +55,16 @@ import com.adt.adtclient.feature.catalog.presentation.detail.ProductDetailScreen
 import com.adt.adtclient.feature.catalog.presentation.detail.ProductDetailViewModel
 import com.adt.adtclient.feature.preventivemaintenance.presentation.PreventiveMaintenanceScreen
 import com.adt.adtclient.feature.preventivemaintenance.presentation.PreventiveMaintenanceViewModel
+import com.adt.adtclient.feature.incidentreport.presentation.IncidentReportListScreen
+import com.adt.adtclient.feature.incidentreport.presentation.IncidentReportsFeedViewModel
+import com.adt.adtclient.feature.incidentreport.presentation.ReporteDetalleScreen
+import com.adt.adtclient.domain.model.incidentreport.ReporteResumen
+import com.adt.adtclient.feature.incidentreport.presentation.IncidentCategoriesScreen
+import com.adt.adtclient.feature.incidentreport.presentation.IncidentCategoriesViewModel
+import com.adt.adtclient.feature.incidentreport.presentation.CreateIncidentReportScreen
+import com.adt.adtclient.feature.incidentreport.presentation.CreateIncidentReportViewModel
+import com.adt.adtclient.feature.incidentreport.sync.IncidentReportSyncCoordinator
+import com.adt.adtclient.domain.model.incidentreport.Categoria
 import com.adt.adtclient.core.platform.PendingDeepLink
 import com.adt.adtclient.core.platform.MaintLog
 import androidx.navigation.NavHostController
@@ -72,6 +83,7 @@ import androidx.compose.material3.Text as MText
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.network.ktor3.KtorNetworkFetcherFactory
+import com.adt.adtclient.core.media.addVideoFrameDecoder
 
 object NavRoutes {
     const val SPLASH = "splash"
@@ -91,14 +103,21 @@ object NavRoutes {
     const val CATALOG = "catalog"
     const val PRODUCT_DETAIL = "catalog/product/{productId}"
     const val MAINTENANCE_PREVENTIVO = "catalog/mantenimiento-preventivo?reglaId={reglaId}"
+    // Reportes de incidentes (app del vecino, ver app-logica-movil-kmp.md). Flujo
+    // 100% anónimo — no depende de la sesión por placa del resto de estas rutas.
+    const val INCIDENT_REPORTS = "incident_reports"
+    const val INCIDENT_REPORT_CATEGORIES = "incident_reports/categorias"
+    const val INCIDENT_REPORT_CREATE = "incident_reports/crear"
+    const val INCIDENT_REPORT_DETAIL = "incident_reports/detalle"
 }
 
-// Bottom tabs: Préstamo, Vehículo, Promos, Tienda, Perfil
+// Bottom tabs: Préstamo, Vehículo, Promos, Tienda, Reportes, Perfil
 private val bottomTabs = listOf(
     NavRoutes.HOME,
     NavRoutes.DOCUMENTS,
     NavRoutes.PROMOTIONS,
     NavRoutes.CATALOG,
+    NavRoutes.INCIDENT_REPORTS,
     NavRoutes.PROFILE
 )
 
@@ -110,6 +129,7 @@ private val pillTabs = listOf(
     PillTab(route = NavRoutes.DOCUMENTS, icon = Res.drawable.google_docs, label = "Vehículo"),
     PillTab(route = NavRoutes.PROMOTIONS, icon = Res.drawable.limited_offer, label = "Promos"),
     PillTab(route = NavRoutes.CATALOG, icon = Res.drawable.shopping_bag, label = "Tienda"),
+    PillTab(route = NavRoutes.INCIDENT_REPORTS, icon = Res.drawable.secure, label = "Reportes"),
     PillTab(route = NavRoutes.PROFILE, icon = Res.drawable.account, label = "Perfil")
 )
 
@@ -159,6 +179,10 @@ fun App() {
         ImageLoader.Builder(context)
             .components {
                 add(KtorNetworkFetcherFactory())
+                // Miniaturas reales de video en la evidencia de reportes de
+                // incidentes (EvidenciaTile) — no-op en iOS, ver
+                // core/media/VideoFrameDecoderRegistration.kt.
+                addVideoFrameDecoder()
             }
             .build()
     }
@@ -172,6 +196,16 @@ fun App() {
         // it only auto-opens once per session no matter which one fires first —
         // otherwise backing out of it from one path re-triggers the other.
         var autoShownPendingMaintenance by rememberSaveable { mutableStateOf(false) }
+        // Categoría elegida en IncidentCategoriesScreen, leída por CreateIncidentReportScreen
+        // — mismo patrón que loanVm/UploadDocumentScreen: se pasa estado por fuera de la
+        // ruta en vez de serializar el objeto completo en los argumentos de navegación.
+        var selectedIncidentCategoria by remember { mutableStateOf<Categoria?>(null) }
+        // Mismo patrón: el reporte tocado en el feed + el nombre de categoría ya
+        // resuelto (el resumen solo trae categoriaId) se pasan por fuera de la
+        // ruta hacia ReporteDetalleScreen, en vez de serializarlos en argumentos.
+        var selectedReporteDetalle by remember { mutableStateOf<Pair<ReporteResumen, String?>?>(null) }
+        val incidentReportSyncCoordinator = koinInject<IncidentReportSyncCoordinator>()
+        LaunchedEffect(Unit) { incidentReportSyncCoordinator.start() }
         val navController = rememberNavController()
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
@@ -580,6 +614,80 @@ fun App() {
                         onBack = { navController.popBackStack() }
                     )
                 }
+
+                composable(NavRoutes.INCIDENT_REPORTS) {
+                    val viewModel = koinViewModel<IncidentReportsFeedViewModel>()
+                    IncidentReportListScreen(
+                        viewModel = viewModel,
+                        onCreateReport = { navController.navigate(NavRoutes.INCIDENT_REPORT_CATEGORIES) },
+                        onReporteClick = { reporte, categoriaNombre ->
+                            selectedReporteDetalle = reporte to categoriaNombre
+                            navController.navigate(NavRoutes.INCIDENT_REPORT_DETAIL)
+                        }
+                    )
+                }
+
+                composable(NavRoutes.INCIDENT_REPORT_DETAIL) {
+                    val seleccion = selectedReporteDetalle
+                    if (seleccion == null) {
+                        LaunchedEffect(Unit) { navController.popBackStack() }
+                    } else {
+                        val platformActions = koinInject<PlatformActions>()
+                        ReporteDetalleScreen(
+                            reporte = seleccion.first,
+                            categoriaNombre = seleccion.second,
+                            platformActions = platformActions,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+                }
+
+                composable(NavRoutes.INCIDENT_REPORT_CATEGORIES) {
+                    val viewModel = koinViewModel<IncidentCategoriesViewModel>()
+                    IncidentCategoriesScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() },
+                        onCategoriaSelected = { categoria ->
+                            selectedIncidentCategoria = categoria
+                            navController.navigate(NavRoutes.INCIDENT_REPORT_CREATE)
+                        }
+                    )
+                }
+
+                composable(NavRoutes.INCIDENT_REPORT_CREATE) {
+                    val categoria = selectedIncidentCategoria
+                    if (categoria == null) {
+                        // Se llegó sin pasar por la selección de categoría (p. ej. proceso
+                        // recreado por el SO) — no hay nada que renderizar, volver atrás.
+                        LaunchedEffect(Unit) { navController.popBackStack() }
+                    } else {
+                        val viewModel = koinViewModel<CreateIncidentReportViewModel>()
+                        CreateIncidentReportScreen(
+                            viewModel = viewModel,
+                            categoria = categoria,
+                            onBack = { navController.popBackStack() },
+                            onSubmitted = {
+                                selectedIncidentCategoria = null
+                                // Mismo patrón que usa el PillTabBar para cambiar de tab (ver
+                                // onTabSelected más abajo) — popUpTo ancla en HOME, que siempre
+                                // está en el back stack, en vez de en INCIDENT_REPORTS. Un
+                                // popUpTo cuyo destino NO está en el stack (p. ej. tras una
+                                // recreación de proceso al volver de la cámara/grabadora del
+                                // picker) puede terminar vaciando todo hasta SPLASH, que
+                                // redirige automáticamente a HOME por tener sesión activa —
+                                // eso es lo que se veía como "me manda a la vista de cuentas".
+                                try {
+                                    navController.navigate(NavRoutes.INCIDENT_REPORTS) {
+                                        popUpTo(NavRoutes.HOME) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                } catch (_: IllegalArgumentException) { }
+                            }
+                        )
+                    }
+                }
+
                 }
 
                 if (showBottomBar) {

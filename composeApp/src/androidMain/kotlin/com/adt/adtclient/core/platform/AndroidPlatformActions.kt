@@ -76,6 +76,102 @@ class AndroidPlatformActions(
         }
     }
 
+    override fun pickVideo(onResult: (String?) -> Unit) {
+        try {
+            PickerProxyActivity.pendingCallback = onResult
+            val intent = Intent(context, PickerProxyActivity::class.java).apply {
+                putExtra(PickerProxyActivity.EXTRA_MODE, PickerProxyActivity.MODE_PICK_VIDEO)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            onResult(null)
+            showToast("No se pudo abrir la galería de video: ${e.message}")
+        }
+    }
+
+    override fun takeVideo(onResult: (String?) -> Unit) {
+        try {
+            PickerProxyActivity.pendingCallback = onResult
+            val intent = Intent(context, PickerProxyActivity::class.java).apply {
+                putExtra(PickerProxyActivity.EXTRA_MODE, PickerProxyActivity.MODE_TAKE_VIDEO)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            onResult(null)
+            showToast("No se pudo abrir la cámara de video: ${e.message}")
+        }
+    }
+
+    override fun recordAudio(onResult: (String?) -> Unit) {
+        try {
+            PickerProxyActivity.pendingCallback = onResult
+            val intent = Intent(context, PickerProxyActivity::class.java).apply {
+                putExtra(PickerProxyActivity.EXTRA_MODE, PickerProxyActivity.MODE_RECORD_AUDIO)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            onResult(null)
+            showToast("No se pudo abrir la grabadora de audio: ${e.message}")
+        }
+    }
+
+    override fun pickAudio(onResult: (String?) -> Unit) {
+        try {
+            PickerProxyActivity.pendingCallback = onResult
+            val intent = Intent(context, PickerProxyActivity::class.java).apply {
+                putExtra(PickerProxyActivity.EXTRA_MODE, PickerProxyActivity.MODE_PICK_AUDIO)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            onResult(null)
+            showToast("No se pudo abrir el selector de audio: ${e.message}")
+        }
+    }
+
+    override fun getMediaDurationSeconds(pathOrUri: String, onResult: (Int?) -> Unit) {
+        try {
+            val retriever = android.media.MediaMetadataRetriever()
+            val uri = Uri.parse(pathOrUri)
+            if (uri.scheme == "content") {
+                retriever.setDataSource(context, uri)
+            } else {
+                retriever.setDataSource(uri.path ?: pathOrUri)
+            }
+            val durationMs = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+            retriever.release()
+            onResult(durationMs?.let { (it / 1000).toInt() })
+        } catch (e: Exception) {
+            onResult(null)
+        }
+    }
+
+    override fun generateVideoThumbnail(pathOrUri: String, onResult: (String?) -> Unit) {
+        try {
+            val retriever = android.media.MediaMetadataRetriever()
+            val uri = Uri.parse(pathOrUri)
+            if (uri.scheme == "content") {
+                retriever.setDataSource(context, uri)
+            } else {
+                retriever.setDataSource(uri.path ?: pathOrUri)
+            }
+            val frame = retriever.getFrameAtTime(0)
+            retriever.release()
+            if (frame == null) {
+                onResult(null)
+                return
+            }
+            val file = File(context.cacheDir, "thumb_${System.currentTimeMillis()}.jpg")
+            file.outputStream().use { out -> frame.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, out) }
+            onResult(file.toURI().toString())
+        } catch (e: Exception) {
+            onResult(null)
+        }
+    }
+
     override fun downloadFile(url: String, fileName: String?) {
         try {
             val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager

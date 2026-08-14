@@ -25,6 +25,16 @@ coil = "3.2.0"
 googleGmsGoogleServices = "4.4.4"
 firebaseInappmessagingDisplay = "22.0.3"
 firebaseMessaging = "24.1.0"
+# Vista "Mapa" del feed de reportes de incidentes (ReportesMapaContent) —
+# Android únicamente, ver esa nota en IncidentReportListScreen.kt para el
+# porqué (iOS no tiene CocoaPods/SPM configurado y ya tiene bugs de
+# compilación preexistentes sin relación con esto).
+playServicesMaps = "19.1.0"
+mapsCompose = "6.4.1"
+# Animación Lottie de pantalla completa mientras se envía un reporte
+# (CreateIncidentReportScreen) — Compottie es KMP real (Android + iOS, no
+# como Maps/Video), no hace falta el mismo tipo de recorte por plataforma.
+compottie = "2.0.0"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -79,8 +89,17 @@ ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 # Coil (Async Image Loading)
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-ktor = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
+# Miniaturas reales de video en la evidencia de reportes (EvidenciaTile) — decodifica
+# un frame como si fuera una imagen, mismo AsyncImage de siempre. Android únicamente
+# (envuelve MediaMetadataRetriever) — ver core/media/VideoFrameDecoderRegistration.kt.
+coil-video = { module = "io.coil-kt.coil3:coil-video", version.ref = "coil" }
+
+# Compottie (Lottie multiplataforma real — ver nota en [versions])
+compottie = { module = "io.github.alexzhirkevich:compottie", version.ref = "compottie" }
 firebase-inappmessaging-display = { group = "com.google.firebase", name = "firebase-inappmessaging-display", version.ref = "firebaseInappmessagingDisplay" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging", version.ref = "firebaseMessaging" }
+play-services-maps = { group = "com.google.android.gms", name = "play-services-maps", version.ref = "playServicesMaps" }
+maps-compose = { group = "com.google.maps.android", name = "maps-compose", version.ref = "mapsCompose" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

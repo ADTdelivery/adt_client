@@ -35,6 +35,14 @@ kotlin {
             implementation(libs.okhttp.logging.interceptor)
             implementation(libs.koin.android)
             implementation(libs.firebase.messaging)
+            // Vista "Mapa" del feed de reportes de incidentes — Android únicamente
+            // (ver comentario en gradle/libs.versions.toml y en
+            // IncidentReportListScreen.kt para el porqué de no meter esto en iOS).
+            implementation(libs.play.services.maps)
+            implementation(libs.maps.compose)
+            // Miniaturas de video en la evidencia de reportes — ver
+            // core/media/VideoFrameDecoderRegistration.kt.
+            implementation(libs.coil.video)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
@@ -74,6 +82,10 @@ kotlin {
             // Coil (Async Image Loading)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor)
+
+            // Compottie (Lottie multiplataforma) — animación de pantalla
+            // completa mientras se envía un reporte de incidente.
+            implementation(libs.compottie)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -92,8 +104,8 @@ android {
         applicationId = "com.adt.adtclient"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 9
-        versionName = "1.0.9"
+        versionCode = 11
+        versionName = "1.0.11"
     }
     packaging {
         resources {
@@ -104,6 +116,12 @@ android {
         getByName("debug") {
             buildConfigField("String", "BASE_URL", "\"https://dev-api.mototaxis.com/\"")
             buildConfigField("String", "ENV", "\"DEV\"")
+            // Reportes de incidentes (app-logica-movil-kmp.md secc. 2): valor real
+            // a inyectar por CI vía -Papp.api.key.dev, nunca commiteado en claro.
+            // No consumido todavía por NetworkConstants (que hoy hardcodea el valor
+            // como el resto de las constantes de esta clase, ver MOBILE_APP_API_KEY_DEV) —
+            // este campo queda listo para cuando se quiera leer desde BuildConfig.
+            buildConfigField("String", "APP_API_KEY", "\"${project.findProperty("app.api.key.dev") ?: "changeme-mobile-api-key"}\"")
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-DEV"
             isDebuggable = true
@@ -111,6 +129,7 @@ android {
         getByName("release") {
             buildConfigField("String", "BASE_URL", "\"https://api.mototaxis.com/\"")
             buildConfigField("String", "ENV", "\"RELEASE\"")
+            buildConfigField("String", "APP_API_KEY", "\"${project.findProperty("app.api.key.release") ?: "changeme-mobile-api-key"}\"")
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
         }

@@ -6,6 +6,13 @@
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
+        <!-- Reportes de incidentes (app del vecino): video y audio de evidencia. -->
+        <intent>
+            <action android:name="android.media.action.VIDEO_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.provider.MediaStore.RECORD_SOUND" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.GET_CONTENT" />
         </intent>
@@ -24,6 +31,9 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Reportes de incidentes (app del vecino): ubicación del punto reportado. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
         android:name=".AdtClientApp"
@@ -35,6 +45,24 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:networkSecurityConfig="@xml/network_security_config"
         android:usesCleartextTraffic="true">
+
+        <!--
+          Mapa embebido "Mapa" del feed de reportes de incidentes (Google Maps
+          Compose, solo Android). Misma key que
+          NetworkConstants.GOOGLE_STATIC_MAPS_API_KEY — mantenerlas
+          sincronizadas a mano si cambia, no hay plumbing automático entre
+          este XML y ese archivo Kotlin todavía. 2026-08-11: sincronizada con
+          la key nueva que el usuario puso en NetworkConstants (ya no es la
+          de adt_capture) porque estaban desincronizadas — el SDK nativo de
+          mapas (esta) necesita específicamente "Maps SDK for Android"
+          habilitado en el proyecto de Google Cloud de ESTA key, que es un
+          servicio distinto de "Maps Static API" (la que usa el mapa
+          estático) — falta confirmar si ya está habilitado.
+        -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyAUS_qVNz_nYYSGZTLUffSTlUaL21tfeSc" />
+
         <activity
             android:exported="true"
             android:name=".MainActivity">
@@ -71,6 +99,11 @@
         <activity
             android:name="com.adt.adtclient.core.platform.PickerProxyActivity"
             android:exported="false" />
+
+        <activity
+            android:name="com.adt.adtclient.core.platform.LocationPermissionProxyActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

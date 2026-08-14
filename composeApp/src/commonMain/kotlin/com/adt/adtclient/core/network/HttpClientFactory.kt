@@ -86,6 +86,12 @@ fun createHttpClient(
             if (!sessionId.isNullOrEmpty()) {
                 header("Cookie", "session_id=$sessionId")
             }
+            // NOTE: el flujo de reportes de incidentes (api/mobile/**, ver
+            // app-logica-movil-kmp.md) usa un host distinto a NetworkConstants.BASE_URL
+            // y por eso tiene su propio HttpClient — ver
+            // core/network/IncidentReportHttpClientFactory.kt. A propósito NO se le
+            // agrega el X-App-Api-Key acá: este cliente no debe mandarle a un host de
+            // terceros el Bearer/cookie de sesión que sí necesita el backend de Odoo.
         }
     }
 }

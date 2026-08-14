@@ -361,6 +361,13 @@ private object PreviewPlatformActions : PlatformActions {
         onResult(null)
     }
 
+    override fun pickVideo(onResult: (String?) -> Unit) { onResult(null) }
+    override fun takeVideo(onResult: (String?) -> Unit) { onResult(null) }
+    override fun recordAudio(onResult: (String?) -> Unit) { onResult(null) }
+    override fun pickAudio(onResult: (String?) -> Unit) { onResult(null) }
+    override fun getMediaDurationSeconds(pathOrUri: String, onResult: (Int?) -> Unit) { onResult(null) }
+    override fun generateVideoThumbnail(pathOrUri: String, onResult: (String?) -> Unit) { onResult(null) }
+
     override fun downloadFile(url: String, fileName: String?) {}
     override fun showToast(message: String) {}
     override fun readFileAsBase64(pathOrUri: String, onResult: (String?) -> Unit) {

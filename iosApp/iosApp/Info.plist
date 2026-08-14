@@ -4,5 +4,8 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- Reportes de incidentes (app del vecino): ubicación del punto reportado. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Usamos tu ubicación solo para marcar el punto del incidente que quieres reportar.</string>
 </dict>
 </plist>

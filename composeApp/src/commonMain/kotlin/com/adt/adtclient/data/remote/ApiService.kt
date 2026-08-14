@@ -15,6 +15,9 @@ import io.ktor.utils.io.charsets.Charsets
 import io.ktor.utils.io.core.toByteArray
 import kotlinx.serialization.Serializable
 
+// Nota: las llamadas al backend de reportes de incidentes (api/mobile/**,
+// app-logica-movil-kmp.md) NO viven acá — es un host distinto, con su propio
+// HttpClient sin headers de sesión. Ver data/remote/IncidentReportApiService.kt.
 class ApiService(private val httpClient: HttpClient) {
 
     suspend fun login(plate: String): JsonRpcResponse<LoginApiResult> {
