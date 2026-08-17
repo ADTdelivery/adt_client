@@ -31,6 +31,20 @@ object NetworkConstants {
     const val MAINTENANCE_PREVENTIVO_ORIGENES = "v1/mantenimiento-preventivo/origenes"
     const val MAINTENANCE_PREVENTIVO_ATENCION = "v1/mantenimiento-preventivo/atencion"
 
+    // Items de contenido configurable desde Odoo (HU-014, ver
+    // context/API-content-items.md) — carruseles/banners genéricos armados
+    // por sección sin programar pantalla nueva. Sin auth (auth='none' en el
+    // backend), mismo host que el resto de estas constantes. Sección usada
+    // por el carrusel de "Mi Vehículo": "mi_vehiculo".
+    const val CONTENT_ITEMS = "v1/content-items"
+
+    // Credenciales Traccar del vehículo del usuario logueado (módulo
+    // adt_traccar_device, ver API-traccar-credentials.md en la raíz del
+    // repo). Mismo host/envelope/auth que el resto de estas constantes
+    // (Bearer token de mobile.token, ya inyectado por createHttpClient) —
+    // el token resuelve el vehículo solo, no hace falta mandar `plate`.
+    const val TRACCAR_CREDENTIALS = "v1/app/traccar-credentials"
+
     // Reportes de incidentes (app del vecino, ver app-logica-movil-kmp.md).
     // Backend DISTINTO al resto de la app (host propio, todavía por confirmar) —
     // por eso tiene su propia base URL y su propio HttpClient sin headers de

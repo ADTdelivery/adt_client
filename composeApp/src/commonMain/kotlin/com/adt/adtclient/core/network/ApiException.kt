@@ -26,4 +26,11 @@ object ApiErrorCodes {
     const val REGLA_NOT_FOUND = "REGLA_NOT_FOUND"
     const val ORIGEN_NOT_FOUND = "ORIGEN_NOT_FOUND"
     const val KM_ATENCION_INVALID = "KM_ATENCION_INVALID"
+
+    // GET v1/app/traccar-credentials (API-traccar-credentials.md, sección 5) —
+    // códigos propios de ese endpoint que no existían en el resto de la app.
+    const val UNAUTHORIZED = "UNAUTHORIZED"
+    const val NO_VEHICLE = "NO_VEHICLE"
+    const val PLATE_TOKEN_MISMATCH = "PLATE_TOKEN_MISMATCH"
+    const val NOT_FOUND = "NOT_FOUND"
 }

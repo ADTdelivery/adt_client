@@ -64,6 +64,8 @@ import com.adt.adtclient.feature.incidentreport.presentation.IncidentCategoriesV
 import com.adt.adtclient.feature.incidentreport.presentation.CreateIncidentReportScreen
 import com.adt.adtclient.feature.incidentreport.presentation.CreateIncidentReportViewModel
 import com.adt.adtclient.feature.incidentreport.sync.IncidentReportSyncCoordinator
+import com.adt.adtclient.feature.tracking.presentation.VehicleTrackingScreen
+import com.adt.adtclient.feature.tracking.presentation.VehicleTrackingViewModel
 import com.adt.adtclient.domain.model.incidentreport.Categoria
 import com.adt.adtclient.core.platform.PendingDeepLink
 import com.adt.adtclient.core.platform.MaintLog
@@ -109,6 +111,10 @@ object NavRoutes {
     const val INCIDENT_REPORT_CATEGORIES = "incident_reports/categorias"
     const val INCIDENT_REPORT_CREATE = "incident_reports/crear"
     const val INCIDENT_REPORT_DETAIL = "incident_reports/detalle"
+    // Rastreo GPS en vivo del vehículo (Traccar, ver API-traccar-credentials.md) — nueva
+    // opción de menú pedida por el usuario, colgada de "Vehículo" junto a
+    // Documentos/Mantenimiento/Papeletas.
+    const val VEHICLE_TRACKING = "vehicle_tracking"
 }
 
 // Bottom tabs: Préstamo, Vehículo, Promos, Tienda, Reportes, Perfil
@@ -184,6 +190,16 @@ fun App() {
                 // core/media/VideoFrameDecoderRegistration.kt.
                 addVideoFrameDecoder()
             }
+            // Caché de imágenes desactivado a pedido del usuario: contenido
+            // como el carrusel de "Mi Vehículo" (HU-014, items editables
+            // desde Odoo) necesita reflejar la imagen actual siempre, no una
+            // copia vieja en memoria/disco de una request anterior con la
+            // misma URL. `null` en vez de CachePolicy.DISABLED: esto último
+            // solo evita LEER/ESCRIBIR en el caché existente, pero Coil igual
+            // reserva la memoria/el archivo de caché; pasar `null` saca el
+            // caché por completo.
+            .memoryCache(null)
+            .diskCache(null)
             .build()
     }
     MototaxiTheme {
@@ -346,20 +362,90 @@ fun App() {
                     val loanState by loanVm.uiState.collectAsStateWithLifecycle()
                     val unreadCount = (loanState as? com.adt.adtclient.core.ui.UiState.Success)?.data?.unreadCount ?: 0
 
-                    com.adt.adtclient.feature.documents.presentation.MiVehiculoScreen(
-                        customerName = sessionManager.getCustomerName(),
-                        onNotificationsClick = navigateToNotifications,
-                        onProfileClick = navigateToProfile,
-                        onDocumentosClick = {
-                            navController.navigate(NavRoutes.VEHICLE_DOCUMENTS)
-                        },
-                        onMantenimientoTVSClick = {
-                            navController.navigate(NavRoutes.MAINTENANCE)
-                        },
-                        onPapeletasClick = {
-                            navController.navigate(NavRoutes.PAPELETAS)
-                        },
-                        unreadCount = unreadCount
+                    // Carrusel de items configurables desde Odoo (HU-014, ver
+                    // context/API-content-items.md) — sección "mi_vehiculo".
+                    // Se muestra como overlay fullscreen (ver
+                    // ContentItemsFullScreenOverlay) al entrar a esta pestaña,
+                    // NO embebido dentro de MiVehiculoScreen — decisión
+                    // explícita del usuario tras ver el resultado embebido.
+                    val contentItemsVm = koinViewModel<com.adt.adtclient.feature.contentitems.presentation.ContentItemsViewModel>(
+                        parameters = { parametersOf("PROM_VEHICLE") }
+                    )
+                    val contentItemsState by contentItemsVm.uiState.collectAsStateWithLifecycle()
+                    val contentItems = (contentItemsState as? com.adt.adtclient.core.ui.UiState.Success)?.data ?: emptyList()
+
+                    // Swipe-refresh de "Mi Vehículo": lo único que puede
+                    // cambiar sin que el usuario haga nada (contenido editado
+                    // en Odoo) es el carrusel — se resetea solo cuando
+                    // contentItemsState deja Loading, tanto si terminó bien
+                    // como con error, para no dejar el spinner trabado.
+                    var isRefreshing by remember { mutableStateOf(false) }
+                    LaunchedEffect(contentItemsState) {
+                        if (contentItemsState !is com.adt.adtclient.core.ui.UiState.Loading) {
+                            isRefreshing = false
+                        }
+                    }
+
+                    // `remember` (no rememberSaveable) a propósito: este
+                    // composable se recompone desde cero cada vez que se
+                    // re-navega a esta pestaña (popUpTo+restoreState del
+                    // PillTabBar solo preserva ViewModels/scroll, no esta
+                    // composición), así que vuelve a `true` cada vez que se
+                    // entra — "se debe mostrar todo el tiempo que ingrese",
+                    // pedido explícito del usuario.
+                    var showContentItemsOverlay by remember { mutableStateOf(true) }
+
+                    val onContentItemDeepLink: (String) -> Unit = { deepLink ->
+                        try {
+                            navController.navigate(deepLink)
+                        } catch (_: IllegalArgumentException) {
+                            // Deep link configurado en Odoo pero apunta a una
+                            // ruta que no existe en esta versión de la app —
+                            // se ignora en vez de crashear.
+                        }
+                    }
+
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        com.adt.adtclient.feature.documents.presentation.MiVehiculoScreen(
+                            customerName = sessionManager.getCustomerName(),
+                            onNotificationsClick = navigateToNotifications,
+                            onProfileClick = navigateToProfile,
+                            onDocumentosClick = {
+                                navController.navigate(NavRoutes.VEHICLE_DOCUMENTS)
+                            },
+                            onMantenimientoTVSClick = {
+                                navController.navigate(NavRoutes.MAINTENANCE)
+                            },
+                            onPapeletasClick = {
+                                navController.navigate(NavRoutes.PAPELETAS)
+                            },
+                            onVehicleTrackingClick = {
+                                navController.navigate(NavRoutes.VEHICLE_TRACKING)
+                            },
+                            unreadCount = unreadCount,
+                            isRefreshing = isRefreshing,
+                            onRefresh = {
+                                isRefreshing = true
+                                contentItemsVm.load()
+                            }
+                        )
+
+                        if (showContentItemsOverlay && contentItems.isNotEmpty()) {
+                            com.adt.adtclient.feature.contentitems.presentation.ContentItemsFullScreenOverlay(
+                                items = contentItems,
+                                onDeepLink = onContentItemDeepLink,
+                                onClose = { showContentItemsOverlay = false },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                }
+
+                composable(NavRoutes.VEHICLE_TRACKING) {
+                    val viewModel = koinViewModel<VehicleTrackingViewModel>()
+                    VehicleTrackingScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() }
                     )
                 }
 

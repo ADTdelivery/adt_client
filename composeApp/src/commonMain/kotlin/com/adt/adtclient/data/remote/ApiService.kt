@@ -9,6 +9,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.utils.io.charsets.Charsets
@@ -37,6 +38,15 @@ class ApiService(private val httpClient: HttpClient) {
         }.body()
     }
 
+    // Items de contenido configurable (HU-014, ver
+    // context/API-content-items.md) — sin `section` trae todos los items de
+    // todas las secciones, por eso el parámetro es opcional.
+    suspend fun getContentItems(section: String? = null): ApiResponse<ContentItemsDataDto> {
+        return httpClient.get(NetworkConstants.CONTENT_ITEMS) {
+            section?.let { parameter("section", it) }
+        }.body()
+    }
+
     suspend fun getLoanByPlate(plate: String): ApiResponse<LoanResponseDto> {
         return httpClient.get(NetworkConstants.LOANS) {
             parameter("plate", plate)
@@ -53,6 +63,26 @@ class ApiService(private val httpClient: HttpClient) {
         return httpClient.get(NetworkConstants.VEHICLE_CAPTURA_STATUS) {
             parameter("plate", plate)
         }.body()
+    }
+
+    // Credenciales Traccar del vehículo del usuario logueado (ver
+    // API-traccar-credentials.md) — filtro directo por `plate` (sección 2.b),
+    // más simple que depender de que el Bearer token resuelva el vehículo
+    // (sección 2.a): no importa si el token venció/falta, alcanza con la
+    // placa que ya tiene esta app guardada (mismo criterio de seguridad que
+    // ya usa POST /v1/auth/login, según el propio doc).
+    //
+    // Devuelve el HttpResponse crudo en vez de `.body()` ya parseado (a
+    // diferencia del resto de métodos de esta clase): este endpoint entrega
+    // acceso a ubicación GPS en vivo y sus respuestas de error (401/403/404)
+    // hay que poder inspeccionarlas incluso si el body no matchea
+    // exactamente el ApiResponse<T> esperado — ver
+    // TraccarRepositoryImpl.fetchCredentials(), mismo motivo que
+    // IncidentReportApiService.toMobileResult().
+    suspend fun getTraccarCredentials(plate: String): HttpResponse {
+        return httpClient.get(NetworkConstants.TRACCAR_CREDENTIALS) {
+            parameter("plate", plate)
+        }
     }
 
     suspend fun getMaintenancePendientes(plate: String): ApiResponse<List<PendingMaintenanceDto>> {

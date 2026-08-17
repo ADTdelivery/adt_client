@@ -8,6 +8,7 @@ import adtclient.composeapp.generated.resources.folder
 import adtclient.composeapp.generated.resources.icon_document
 import adtclient.composeapp.generated.resources.icon_photo
 import adtclient.composeapp.generated.resources.left_arrow
+import adtclient.composeapp.generated.resources.location
 import adtclient.composeapp.generated.resources.settings
 import adtclient.composeapp.generated.resources.transport
 import androidx.compose.foundation.BorderStroke
@@ -74,6 +75,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.em
@@ -333,6 +338,7 @@ private fun DocumentsEmptyState() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MiVehiculoScreen(
     customerName: String,
@@ -341,9 +347,17 @@ fun MiVehiculoScreen(
     onDocumentosClick: () -> Unit,
     onMantenimientoTVSClick: () -> Unit,
     onPapeletasClick: () -> Unit,
-    unreadCount: Int = 0
+    onVehicleTrackingClick: () -> Unit,
+    unreadCount: Int = 0,
+    // Swipe-refresh: el caller (App.kt) decide qué recargar (hoy: el
+    // carrusel de items de Odoo que se muestra como overlay fullscreen al
+    // entrar a esta pestaña, ver ContentItemsFullScreenOverlay — no vive
+    // embebido en esta pantalla, quedaba mal ahí a criterio del usuario).
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {}
 ) {
     val Purple = PurpleDark
+    val pullState = rememberPullToRefreshState()
 
     Scaffold(
         containerColor = Color(0xFFF5F4F8),
@@ -357,11 +371,26 @@ fun MiVehiculoScreen(
             )
         }
     ) { padding ->
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            state = pullState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = pullState,
+                    isRefreshing = isRefreshing,
+                    color = Purple,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+            }
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(padding)
         ) {
 
             // ── Header Card ──────────────────────────────────────────
@@ -456,7 +485,17 @@ fun MiVehiculoScreen(
                     onClick = onPapeletasClick
                 )
 
-                // 4. Mantenimiento en Taller ADT (pendiente)
+                // 4. Ubicación del Vehículo (rastreo GPS en vivo vía Traccar)
+                AccionItem(
+                    drawable = Res.drawable.location,
+                    title = "Ubicación del Vehículo",
+                    subtitle = "Rastreo GPS en tiempo real",
+                    enabled = true,
+                    proximamente = false,
+                    onClick = onVehicleTrackingClick
+                )
+
+                // 5. Mantenimiento en Taller ADT (pendiente)
 //                AccionItem(
 //                    iconEmoji = "🧰",
 //                    title = "Mantenimiento en Taller ADT",
@@ -468,6 +507,7 @@ fun MiVehiculoScreen(
             }
 
             Spacer(Modifier.height(24.dp))
+        }
         }
     }
 }
@@ -571,7 +611,8 @@ fun PreviewMiVehiculo() {
         onProfileClick = {},
         onDocumentosClick = {},
         onMantenimientoTVSClick = {},
-        onPapeletasClick = {}
+        onPapeletasClick = {},
+        onVehicleTrackingClick = {}
     )
 }
 
