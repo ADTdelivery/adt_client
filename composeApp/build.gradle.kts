@@ -40,9 +40,28 @@ kotlin {
             // IncidentReportListScreen.kt para el porqué de no meter esto en iOS).
             implementation(libs.play.services.maps)
             implementation(libs.maps.compose)
+            // Mapa GPS del vehículo (VehicleTrackingMapContent) — MapLibre
+            // Native, reemplaza a Google Maps solo en esa pantalla (piloto,
+            // ver comentario en gradle/libs.versions.toml). Las otras dos
+            // (ReportesMapaContent/UbicacionMapaEnVivo) siguen en Google Maps
+            // por ahora, de ahí que ambas libs convivan.
+            implementation(libs.maplibre.android.sdk)
             // Miniaturas de video en la evidencia de reportes — ver
             // core/media/VideoFrameDecoderRegistration.kt.
             implementation(libs.coil.video)
+            // Cámara en vivo de "Capturar evidencia" — Android únicamente
+            // (ver comentario en gradle/libs.versions.toml), mismo motivo que
+            // el mapa interactivo de arriba.
+            implementation(libs.androidx.camera.core)
+            implementation(libs.androidx.camera.camera2)
+            implementation(libs.androidx.camera.lifecycle)
+            implementation(libs.androidx.camera.view)
+            implementation(libs.androidx.camera.video)
+            // Módulo :sell (app "adt_sell" migrada) — Android nativo puro,
+            // sin equivalente iOS. Se abre desde el login vía
+            // AndroidPlatformActions.openSellApp(). Ver memoria
+            // "adt_sell_integration".
+            implementation(project(":sell"))
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
@@ -105,8 +124,8 @@ android {
         applicationId = "com.adt.adtclient"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 12
-        versionName = "1.0.12"
+        versionCode = 13
+        versionName = "1.0.13"
     }
     packaging {
         resources {

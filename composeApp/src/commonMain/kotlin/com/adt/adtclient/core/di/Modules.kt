@@ -18,6 +18,8 @@ import com.adt.adtclient.feature.preventivemaintenance.di.preventiveMaintenanceM
 import com.adt.adtclient.feature.incidentreport.di.incidentReportModule
 import com.adt.adtclient.feature.tracking.di.trackingModule
 import com.adt.adtclient.feature.contentitems.di.contentItemsModule
+import com.adt.adtclient.feature.vehiclehome.di.vehicleHomeModule
+import com.adt.adtclient.feature.registration.di.registrationModule
 import com.russhwolf.settings.Settings
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -29,7 +31,10 @@ import org.koin.dsl.module
 
 val dataModule = module {
     single { Settings() }
-    single { SessionManager(get()) }
+    // SessionManager also depends on LoanCache (loanModule) so that
+    // clearSession() can wipe that in-memory cache along with the
+    // persisted session data — see SessionManager.clearSession().
+    single { SessionManager(get(), get()) }
 }
 
 val networkModule = module {
@@ -52,7 +57,7 @@ val commonModules = listOf(
     documentsModule, notificationsModule, promotionsModule, profileModule,
     com.adt.adtclient.feature.maintenance.di.maintenanceModule,
     papeletasModule, catalogModule, preventiveMaintenanceModule, incidentReportModule,
-    trackingModule, contentItemsModule
+    trackingModule, contentItemsModule, vehicleHomeModule, registrationModule
 )
 
 /**

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.adt.adtclient.core.platform.LocationProvider
 import com.adt.adtclient.core.platform.MediaBytesReader
 import com.adt.adtclient.core.platform.PlatformActions
+import com.adt.adtclient.core.storage.SessionManager
 import com.adt.adtclient.domain.model.incidentreport.Categoria
 import com.adt.adtclient.domain.model.incidentreport.EstadoReporte
 import com.adt.adtclient.domain.model.incidentreport.FlujoCategoria
@@ -31,11 +32,16 @@ import kotlin.coroutines.resume
  * RAPIDO muestra solo ubicación + comentario/foto mínimos; COMPLETO además
  * habilita comentario detallado y el formulario opcional de perjudicado —
  * la UI decide qué mostrar leyendo `categoria.flujo` desde la pantalla.
+ *
+ * Decisión de producto (2026-08-20): la categoría queda fija en "Robo" y los
+ * datos del reportante ya no se piden en el formulario — se toman de la
+ * sesión por placa. Ver [loadCategorias] y [prellenarReportanteDesdeSesion].
  */
 class CreateIncidentReportViewModel(
     private val repository: IncidentReportRepository,
     private val locationProvider: LocationProvider,
-    private val platformActions: PlatformActions
+    private val platformActions: PlatformActions,
+    private val sessionManager: SessionManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CreateReportUiState())
@@ -44,9 +50,70 @@ class CreateIncidentReportViewModel(
     private val _events = MutableSharedFlow<CreateReportEvent>()
     val events = _events.asSharedFlow()
 
+    init {
+        prellenarReportanteDesdeSesion()
+        loadCategorias()
+    }
+
+    /**
+     * Los datos del reportante ya no se piden en el formulario (decisión de
+     * producto 2026-08-20) — se toman de lo que la app ya tiene de la sesión
+     * por placa, sin mostrar ningún campo editable. `SessionManager` no
+     * guarda un DNI real en ningún lado del proyecto (verificado antes de
+     * implementar esto): por decisión explícita del usuario,
+     * `reportanteDocumentoIdentidad` usa la placa del vehículo como valor —
+     * no es un documento de identidad real, es un valor que siempre existe
+     * para no dejar vacío ese campo obligatorio del backend. El nombre
+     * completo guardado (`getCustomerName()`) se parte por la primera
+     * palabra: nombre / resto como apellido — heurística simple, no siempre
+     * exacta, también decisión explícita del usuario ante la falta de un
+     * campo de apellido separado en la sesión.
+     */
+    private fun prellenarReportanteDesdeSesion() {
+        val partes = sessionManager.getCustomerName().trim().split(" ", limit = 2)
+        _uiState.value = _uiState.value.copy(
+            reportanteNombre = partes.getOrNull(0) ?: "",
+            reportanteApellido = partes.getOrNull(1) ?: "",
+            reportanteDocumentoIdentidad = sessionManager.getPlate() ?: "",
+            reportanteTelefono = sessionManager.getCustomerPhone()
+        )
+    }
+
+    /**
+     * Paso 0: catálogo de categorías. Ya no hay picker ni pantalla de
+     * selección — apenas carga el catálogo se fija sola en "Robo" (decisión
+     * de producto 2026-08-20, ver doc de la clase). Si por algún motivo esa
+     * categoría no está en el catálogo del backend, no se selecciona nada y
+     * el formulario queda esperando (mismo comportamiento que un catálogo
+     * vacío) — mejor eso que enviar bajo una categoría distinta a la pedida.
+     */
+    private fun loadCategorias() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(categoriasLoading = true)
+            repository.getCategorias().fold(
+                onSuccess = { categorias ->
+                    _uiState.value = _uiState.value.copy(categorias = categorias, categoriasLoading = false)
+                    categorias.firstOrNull { it.nombre.equals("Robo", ignoreCase = true) }?.let { setCategoria(it) }
+                },
+                onFailure = {
+                    _uiState.value = _uiState.value.copy(categoriasLoading = false)
+                }
+            )
+        }
+    }
+
     fun setCategoria(categoria: Categoria) {
         if (_uiState.value.categoria?.id == categoria.id) return
-        _uiState.value = CreateReportUiState(categoria = categoria)
+        val actual = _uiState.value
+        _uiState.value = CreateReportUiState(
+            categoria = categoria,
+            categorias = actual.categorias,
+            adjuntos = actual.adjuntos,
+            reportanteNombre = actual.reportanteNombre,
+            reportanteApellido = actual.reportanteApellido,
+            reportanteDocumentoIdentidad = actual.reportanteDocumentoIdentidad,
+            reportanteTelefono = actual.reportanteTelefono
+        )
         captureLocation()
     }
 
@@ -55,6 +122,8 @@ class CreateIncidentReportViewModel(
     }
 
     // ---- Datos del reportante (api-referencia-servicios.md: obligatorios salvo el teléfono) ----
+    // Sin UI que los llame desde 2026-08-20 (ver prellenarReportanteDesdeSesion) — se
+    // dejan por si un futuro pedido reintroduce edición manual.
 
     fun onReportanteNombreChanged(value: String) {
         _uiState.value = _uiState.value.copy(reportanteNombre = value)
@@ -169,39 +238,70 @@ class CreateIncidentReportViewModel(
 
     /**
      * `launcher` invoca el picker/cámara/grabadora nativa correspondiente y entrega
-     * un uri/path local (o null si el usuario canceló). Para video/audio también se
-     * consulta la duración (secc. 3 paso 2: `duracionSegundos`, "si aplica") —
-     * queda en null para fotos y para lo que la plataforma no pueda determinar.
-     * También arma la miniatura para el preview: la foto usa su propio archivo
-     * (Coil lo carga directo), el video extrae un frame real, el audio no tiene
-     * miniatura (se muestra con un ícono fijo en la UI).
+     * un uri/path local (o null si el usuario canceló). El resto lo hace
+     * [agregarDesdeRuta] — ver ahí.
      */
     private fun addMedia(tipo: TipoMultimedia, launcher: ((String?) -> Unit) -> Unit) {
         val onResult: (String?) -> Unit = onResult@{ path ->
             if (path == null) return@onResult
-            viewModelScope.launch {
-                val bytes = MediaBytesReader.readBytes(platformActions, path)
-                val nombre = path.substringAfterLast('/').ifBlank { "adjunto" }
-                val duracion = if (tipo != TipoMultimedia.FOTO) obtenerDuracion(path) else null
-                val thumbnail = when (tipo) {
-                    TipoMultimedia.FOTO -> path
-                    TipoMultimedia.VIDEO -> obtenerMiniaturaVideo(path)
-                    TipoMultimedia.AUDIO -> null
-                }
-                val input = PendingMediaInput(
-                    tipo = tipo,
-                    localPath = path,
-                    mimeType = MimeTypeGuesser.guess(path),
-                    tamanoBytes = bytes?.size?.toLong() ?: 0L,
-                    duracionSegundos = duracion,
-                    nombreArchivoOriginal = nombre
-                )
-                _uiState.value = _uiState.value.copy(
-                    adjuntos = _uiState.value.adjuntos + AdjuntoUi(input, thumbnailPath = thumbnail)
-                )
-            }
+            viewModelScope.launch { agregarDesdeRuta(tipo, path) }
         }
         launcher(onResult)
+    }
+
+    /**
+     * Punto de entrada público para evidencia que ya llega capturada desde otra
+     * pantalla (`CapturarEvidenciaScreen`, viewfinder en vivo o su galería) — a
+     * diferencia de [addMedia], acá no se invoca ningún picker/cámara nativo, el
+     * path local ya existe.
+     */
+    fun addEvidenciaPrecapturada(tipo: TipoMultimedia, path: String) {
+        viewModelScope.launch { agregarDesdeRuta(tipo, path) }
+    }
+
+    /**
+     * Para video/audio también se consulta la duración (secc. 3 paso 2:
+     * `duracionSegundos`, "si aplica") — queda en null para fotos y para lo que la
+     * plataforma no pueda determinar. También arma la miniatura para el preview: la
+     * foto usa su propio archivo (Coil lo carga directo), el video extrae un frame
+     * real, el audio no tiene miniatura (se muestra con un ícono fijo en la UI).
+     *
+     * `tamanoBytes` NO se espera acá — leerlo implica traer el archivo entero
+     * codificado en base64 (`MediaBytesReader`, un video puede pesar varios MB),
+     * algo que hecho antes de mostrar el adjunto volvía notoriamente lenta la
+     * llegada a esta pantalla desde la cámara. El adjunto se agrega al estado de
+     * inmediato con `tamanoBytes = 0L` y se completa después, en segundo plano.
+     */
+    private suspend fun agregarDesdeRuta(tipo: TipoMultimedia, path: String) {
+        val nombre = path.substringAfterLast('/').ifBlank { "adjunto" }
+        val duracion = if (tipo != TipoMultimedia.FOTO) obtenerDuracion(path) else null
+        val thumbnail = when (tipo) {
+            TipoMultimedia.FOTO -> path
+            TipoMultimedia.VIDEO -> obtenerMiniaturaVideo(path)
+            TipoMultimedia.AUDIO -> null
+        }
+        val input = PendingMediaInput(
+            tipo = tipo,
+            localPath = path,
+            mimeType = MimeTypeGuesser.guess(path),
+            tamanoBytes = 0L,
+            duracionSegundos = duracion,
+            nombreArchivoOriginal = nombre
+        )
+        val index = _uiState.value.adjuntos.size
+        _uiState.value = _uiState.value.copy(
+            adjuntos = _uiState.value.adjuntos + AdjuntoUi(input, thumbnailPath = thumbnail)
+        )
+
+        viewModelScope.launch {
+            val bytes = MediaBytesReader.readBytes(platformActions, path)
+            val actuales = _uiState.value.adjuntos
+            val actual = actuales.getOrNull(index) ?: return@launch
+            if (actual.input.localPath != path) return@launch
+            val actualizados = actuales.toMutableList()
+            actualizados[index] = actual.copy(input = actual.input.copy(tamanoBytes = bytes?.size?.toLong() ?: 0L))
+            _uiState.value = _uiState.value.copy(adjuntos = actualizados)
+        }
     }
 
     private suspend fun obtenerDuracion(path: String): Int? = suspendCancellableCoroutine { cont ->
@@ -281,6 +381,12 @@ class CreateIncidentReportViewModel(
 
 data class CreateReportUiState(
     val categoria: Categoria? = null,
+    // Catálogo para el picker inline de categoría al inicio del formulario
+    // (ver CategoriaSection en CreateIncidentReportScreen) — ya no hay una
+    // pantalla de selección separada en el flujo que arranca desde
+    // "Capturar evidencia".
+    val categorias: List<Categoria> = emptyList(),
+    val categoriasLoading: Boolean = false,
     val comentario: String = "",
     val ubicacion: UbicacionReporte? = null,
     val isCapturingLocation: Boolean = false,

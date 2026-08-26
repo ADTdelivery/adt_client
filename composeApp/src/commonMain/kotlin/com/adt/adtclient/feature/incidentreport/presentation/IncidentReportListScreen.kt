@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -75,11 +74,17 @@ import org.koin.compose.koinInject
  * deben scrollearlos) — antes vivían como `item{}` de un único `LazyColumn`;
  * eso dejó de funcionar en cuanto el mapa necesitó ser un hermano de altura
  * fija en vez de un ítem más de una lista que scrollea.
+ *
+ * Ya no es la raíz del tab "Reportes" — esa raíz es ahora
+ * `CapturarEvidenciaScreen` (cámara en vivo). Esta pantalla pasó a ser
+ * secundaria, alcanzable solo desde el banner de historial de esa pantalla,
+ * por eso necesita [onBack].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IncidentReportListScreen(
     viewModel: IncidentReportsFeedViewModel,
+    onBack: () -> Unit,
     onCreateReport: () -> Unit,
     onReporteClick: (ReporteResumen, categoriaNombre: String?) -> Unit
 ) {
@@ -87,14 +92,8 @@ fun IncidentReportListScreen(
     var reporteParaSheet by remember { mutableStateOf<ReporteResumen?>(null) }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(
-                text = "Reportes de seguridad",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = Brand900
-            )
-            Spacer(Modifier.height(16.dp))
+        IncidentTopBar(title = "Reportes de seguridad", onBack = onBack)
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             // Rojo (ErrorDark, el mismo semántico de "alerta" que ya usa el
             // resto de la app, no un rojo suelto) + el Lottie de sirena en
             // loop — a pedido explícito del usuario, para que la tarjeta

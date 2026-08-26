@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Permisos propios de adt_sell que el host todavía no declaraba.
+         INTERNET/CAMERA/POST_NOTIFICATIONS ya vienen del manifest del host;
+         el merger de manifiestos une ambos sets sin duplicar. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+
+    <application>
+        <!-- Entry point del flujo de ventas/asesor. No es LAUNCHER (el host ya
+             tiene el suyo): se abre explícitamente desde
+             AndroidPlatformActions.openSellApp() vía Intent. exported=false
+             porque solo se lanza desde dentro del propio proceso de la app. -->
+        <activity
+            android:name="com.adt.adtclient.sell.MainActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Adtcorporation" />
+
+        <!-- FileProvider propio de adt_sell, con autoridad distinta a la del
+             host (que usa "${applicationId}.provider") para no chocar. -->
+        <provider
+            android:name="com.adt.adtclient.sell.SellFileProvider"
+            android:authorities="${applicationId}.sellprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/sell_file_paths" />
+        </provider>
+
+        <!-- NOTA: adt_sell traía su propio FirebaseMessagingService
+             (com.adt.adtclient.sell.services.MyFirebaseMessagingService).
+             Deliberadamente NO se registra aquí: un proceso solo debe tener
+             un FirebaseMessagingService activo, y el host ya tiene el suyo
+             (com.adt.adtclient.core.platform.MyFirebaseMessagingService,
+             ligado al mismo proyecto Firebase que ahora usa toda la app).
+             Si este módulo necesita lógica de push propia (p.ej. distinto
+             manejo de payload), hay que fusionarla dentro del servicio del
+             host — pendiente, no se ha hecho todavía. -->
+    </application>
+
+</manifest>

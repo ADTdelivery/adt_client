@@ -21,10 +21,56 @@ import kotlinx.serialization.Serializable
 // HttpClient sin headers de sesión. Ver data/remote/IncidentReportApiService.kt.
 class ApiService(private val httpClient: HttpClient) {
 
-    suspend fun login(plate: String): JsonRpcResponse<LoginApiResult> {
+    // `password` obligatorio desde 2026-08-25 (ver LoginRequest doc comment
+    // y context/registrar-cliente-servicios-implementados.md sección 4).
+    // Sigue siendo JSON-RPC: SIEMPRE responde HTTP 200, el resultado real
+    // (success/statusCode/error) viene adentro de `result` — AuthRepositoryImpl
+    // es quien mira eso, no el status HTTP de esta llamada.
+    suspend fun login(plate: String, password: String): JsonRpcResponse<LoginApiResult> {
         return httpClient.post(NetworkConstants.LOGIN) {
             contentType(ContentType.Application.Json)
-            setBody(LoginRequest(plate = plate))
+            setBody(LoginRequest(plate = plate, password = password))
+        }.body()
+    }
+
+    // Registro de cliente "invitado" — ya deja al usuario logueado en la
+    // misma respuesta (token/expiresAt/tipoUsuario), no hace falta llamar a
+    // loginEmail después. A diferencia de `login()`, es un endpoint HTTP
+    // "plano": el status HTTP real coincide con `statusCode` del envelope.
+    suspend fun registerCliente(request: RegisterClienteRequest): ApiResponse<RegisterClienteDataDto> {
+        val jsonString = kotlinx.serialization.json.Json.encodeToString(RegisterClienteRequest.serializer(), request)
+        return httpClient.post(NetworkConstants.CUSTOMERS_REGISTER) {
+            // Odoo route is declared as type='http': a Content-Type: application/json
+            // header makes Odoo route it through the JSON-RPC dispatcher instead,
+            // which this http-type route rejects with a 400. Send the JSON body as
+            // raw text/plain bytes instead, same as registerPayment/registerPapeleta.
+            setBody(io.ktor.http.content.ByteArrayContent(jsonString.toByteArray(Charsets.UTF_8), contentType = ContentType.Text.Plain))
+        }.body()
+    }
+
+    suspend fun getSolicitudEstado(solicitudId: Long): ApiResponse<SolicitudEstadoDataDto> {
+        return httpClient.get(NetworkConstants.customersRegisterEstado(solicitudId)).body()
+    }
+
+    // Login por correo/contraseña — distingue tipoUsuario "PLACA"/"INVITADO"
+    // en la respuesta (ver LoginEmailDataDto). Endpoint HTTP plano, no
+    // JSON-RPC (a diferencia de login()).
+    suspend fun loginEmail(request: LoginEmailRequest): ApiResponse<LoginEmailDataDto> {
+        val jsonString = kotlinx.serialization.json.Json.encodeToString(LoginEmailRequest.serializer(), request)
+        return httpClient.post(NetworkConstants.LOGIN_EMAIL) {
+            // Odoo route is declared as type='http': a Content-Type: application/json
+            // header makes Odoo route it through the JSON-RPC dispatcher instead,
+            // which this http-type route rejects with a 400. Send the JSON body as
+            // raw text/plain bytes instead, same as registerCliente/registerPayment.
+            setBody(io.ktor.http.content.ByteArrayContent(jsonString.toByteArray(Charsets.UTF_8), contentType = ContentType.Text.Plain))
+        }.body()
+    }
+
+    // `categoria` opcional — filtra server-side si se manda. No requiere
+    // sesión (el backend no valida el header Authorization todavía, ver doc).
+    suspend fun getBeneficios(categoria: String? = null): ApiResponse<List<BeneficioDto>> {
+        return httpClient.get(NetworkConstants.BENEFICIOS) {
+            if (categoria != null) parameter("categoria", categoria)
         }.body()
     }
 

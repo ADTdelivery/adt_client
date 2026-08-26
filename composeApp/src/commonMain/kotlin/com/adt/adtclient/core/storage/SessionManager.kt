@@ -1,10 +1,17 @@
 package com.adt.adtclient.core.storage
 
+import com.adt.adtclient.data.cache.LoanCache
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.set
 import com.russhwolf.settings.get
 
-class SessionManager(private val settings: Settings) {
+class SessionManager(
+    private val settings: Settings,
+    // Defaulted so existing single-arg call sites (tests) keep compiling;
+    // production DI (Modules.kt) passes the shared Koin singleton so
+    // clearSession() actually flushes the same cache the app reads from.
+    private val loanCache: LoanCache = LoanCache()
+) {
 
     companion object {
         private const val KEY_TOKEN = "auth_token"
@@ -17,6 +24,7 @@ class SessionManager(private val settings: Settings) {
         private const val KEY_CUSTOMER_MARITAL_STATUS = "customer_marital_status"
         private const val KEY_VEHICLE_ID = "vehicle_id"
         private const val KEY_SESSION_ID = "session_id"
+        private const val KEY_IS_GUEST = "is_guest_user"
     }
 
     // Token management
@@ -76,12 +84,32 @@ class SessionManager(private val settings: Settings) {
     fun saveSessionId(sessionId: String) { settings[KEY_SESSION_ID] = sessionId }
     fun getSessionId(): String? = settings.getStringOrNull(KEY_SESSION_ID)
 
+    // Tipo de usuario: placa (vehículo real, login normal por placa) vs.
+    // "invitado" (se registró desde "Registrar cliente" / "Únete a la
+    // flota" pero todavía no tiene vehículo asignado — ver
+    // RegisterClientViewModel.submit() y [[register_client_flow]]). Gatea
+    // NavRoutes.VEHICLE_HOME en App.kt: un invitado ve
+    // GuestVehiclePromoScreen en vez del hub normal de "Mi Vehículo". El
+    // login por placa (LoginViewModel) siempre guarda `false` explícitamente
+    // al loguear, por si el mismo dispositivo tenía una sesión de invitado
+    // previa sin cerrar sesión.
+    fun saveIsGuestUser(isGuest: Boolean) { settings[KEY_IS_GUEST] = isGuest }
+    fun isGuestUser(): Boolean = settings.getBoolean(KEY_IS_GUEST, false)
+
     // Platform name (overridden per platform)
     fun getPlatformName(): String = "multiplatform"
 
-    // Clear all session data
+    // Clear all session data on logout / forced session expiry: persisted
+    // state (token, plate, customer info, vehicle, guest flag, etc.) AND
+    // in-memory caches (LoanCache) that would otherwise keep showing the
+    // previous account's data if another user logs into the same device.
+    // Preserves KEY_DEVICE_ID on purpose: it identifies the physical
+    // device, not the logged-in account (FCM/device-header churn otherwise).
     fun clearSession() {
+        val deviceId = settings.getStringOrNull(KEY_DEVICE_ID)
         settings.clear()
+        if (deviceId != null) settings[KEY_DEVICE_ID] = deviceId
+        loanCache.clear()
     }
 
     private fun generateUuid(): String {

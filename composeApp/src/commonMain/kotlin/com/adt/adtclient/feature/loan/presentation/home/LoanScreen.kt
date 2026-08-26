@@ -822,7 +822,7 @@ private fun PreviewLoanContent() {
         platformActions = object : PlatformActions {
             override fun copyToClipboard(text: String, label: String) {}
             override fun openDialer(phone: String) {}
-            override fun openWhatsApp(phone: String, onNotInstalled: () -> Unit) {}
+            override fun openWhatsApp(phone: String, message: String?, onNotInstalled: () -> Unit) {}
             override fun pickImage(onResult: (String?) -> Unit) {}
             override fun takePhoto(onResult: (String?) -> Unit) {}
             override fun pickVideo(onResult: (String?) -> Unit) {}

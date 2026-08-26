@@ -17,10 +17,15 @@ import org.koin.dsl.module
 
 /**
  * Flujo de reportes de incidentes (app-logica-movil-kmp.md,
- * api-referencia-servicios.md). Registrado aparte del resto porque no
- * depende de SessionManager: no hay login de persona en esta superficie (la
- * credencial es la API key fija de la app), y habla con un backend/host
- * distinto al del resto de la app (ver NetworkConstants.MOBILE_BASE_URL).
+ * api-referencia-servicios.md). Registrado aparte del resto porque habla con
+ * un backend/host distinto al del resto de la app (ver
+ * NetworkConstants.MOBILE_BASE_URL) y usa su propia credencial (API key fija
+ * de la app, no requiere login de persona para leer/reportar). Excepción:
+ * `CreateIncidentReportViewModel` sí inyecta `SessionManager` (registrado en
+ * `core/di/Modules.kt`, mismo contenedor Koin) desde 2026-08-20, para
+ * prellenar los datos del reportante desde la sesión por placa — Koin
+ * resuelve `get()` a través de todos los módulos cargados, no hace falta
+ * declarar `SessionManager` de nuevo acá.
  */
 private val INCIDENT_REPORT_HTTP_CLIENT = named("incidentReportHttpClient")
 
@@ -43,6 +48,6 @@ val incidentReportModule = module {
     single { IncidentReportSyncCoordinator(get(), get()) }
 
     viewModel { IncidentCategoriesViewModel(get()) }
-    viewModel { CreateIncidentReportViewModel(get(), get(), get()) }
+    viewModel { CreateIncidentReportViewModel(get(), get(), get(), get()) }
     viewModel { IncidentReportsFeedViewModel(get(), get()) }
 }

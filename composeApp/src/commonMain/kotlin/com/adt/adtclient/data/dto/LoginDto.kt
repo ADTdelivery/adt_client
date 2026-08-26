@@ -43,9 +43,18 @@ data class LoginErrorDto(
     val message: String = ""
 )
 
+/**
+ * `password` agregado 2026-08-25 (ver
+ * `context/registrar-cliente-servicios-implementados.md` sección 4) — ya no
+ * es opcional, el backend lo exige. Para un usuario `PLACA` no es una
+ * contraseña elegida por la persona: es su número de documento de identidad
+ * (DNI/CE) vigente en Odoo (`res.partner.vat`), la misma credencial que usa
+ * el caso `PLACA` de `POST /v1/auth/login-email`.
+ */
 @Serializable
 data class LoginRequest(
-    val plate: String
+    val plate: String,
+    val password: String
 )
 
 fun LoginDataDto.toDomain() = LoginResult(

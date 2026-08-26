@@ -27,7 +27,7 @@ class PlatformActionsTest {
             lastDialerPhone = phone
         }
 
-        override fun openWhatsApp(phone: String, onNotInstalled: () -> Unit) {
+        override fun openWhatsApp(phone: String, message: String?, onNotInstalled: () -> Unit) {
             lastWhatsAppPhone = phone
             if (!whatsAppInstalled) {
                 onNotInstalled()

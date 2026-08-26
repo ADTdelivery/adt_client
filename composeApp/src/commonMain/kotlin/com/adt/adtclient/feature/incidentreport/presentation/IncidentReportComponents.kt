@@ -130,15 +130,25 @@ fun IncidentTopBar(
     }
 }
 
-/** Encabezado de sección dentro de un formulario: título + subtítulo opcional, sin ícono decorativo. */
+/**
+ * Encabezado de sección dentro de un formulario: título + subtítulo opcional.
+ * [leading] es un slot opcional para un ícono/badge antes del título (p. ej.
+ * un círculo de color con un ícono adentro) — sin ícono decorativo por
+ * defecto, para no repetir el patrón en cada sección que no lo necesite.
+ */
 @Composable
 fun SectionHeader(
     title: String,
     subtitle: String? = null,
     modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(10.dp))
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = NeutralGray900)
             if (subtitle != null) {

@@ -4,6 +4,7 @@ import com.adt.adtclient.core.network.ApiErrorCodes
 import com.adt.adtclient.core.network.ApiException
 import com.adt.adtclient.data.dto.*
 import com.adt.adtclient.data.remote.ApiService
+import com.adt.adtclient.domain.model.LoginEmailResult
 import com.adt.adtclient.domain.model.LoginResult
 import com.adt.adtclient.domain.repository.AuthRepository
 
@@ -11,8 +12,8 @@ class AuthRepositoryImpl(
     private val apiService: ApiService
 ) : AuthRepository {
 
-    override suspend fun login(plate: String): Result<LoginResult> = runCatching {
-        val rpcResponse = apiService.login(plate)
+    override suspend fun login(plate: String, password: String): Result<LoginResult> = runCatching {
+        val rpcResponse = apiService.login(plate, password)
         val result = rpcResponse.result
             ?: throw ApiException(ApiErrorCodes.INTERNAL_ERROR, "Respuesta vacía del servidor")
 
@@ -23,6 +24,19 @@ class AuthRepositoryImpl(
             throw ApiException(
                 result.error?.code ?: ApiErrorCodes.INTERNAL_ERROR,
                 result.error?.message ?: "Error desconocido en login"
+            )
+        }
+    }
+
+    override suspend fun loginEmail(email: String, password: String): Result<LoginEmailResult> = runCatching {
+        val response = apiService.loginEmail(LoginEmailRequest(email = email, password = password))
+        if (response.success) {
+            response.data?.toDomain()
+                ?: throw ApiException(ApiErrorCodes.INTERNAL_ERROR, "Data de login vacía")
+        } else {
+            throw ApiException(
+                response.error?.code ?: ApiErrorCodes.INTERNAL_ERROR,
+                response.error?.message ?: "Error desconocido en login"
             )
         }
     }

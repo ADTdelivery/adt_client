@@ -5,7 +5,6 @@ import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.EaseOutQuart
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,6 +27,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -48,10 +49,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -63,12 +65,14 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import adtclient.composeapp.generated.resources.Res
+import adtclient.composeapp.generated.resources.account
 import adtclient.composeapp.generated.resources.adt_auth
 import adtclient.composeapp.generated.resources.adt_auth_v1
 import adtclient.composeapp.generated.resources.adt_logo_transparent
-import adtclient.composeapp.generated.resources.dashboard
 import adtclient.composeapp.generated.resources.guaranteed
+import adtclient.composeapp.generated.resources.license_plate
 import adtclient.composeapp.generated.resources.secure
+import com.adt.adtclient.core.platform.PlatformActions
 import com.adt.adtclient.core.ui.components.ErrorDialog
 import com.adt.adtclient.core.ui.components.LoadingOverlay
 import com.adt.adtclient.core.ui.theme.Brand50
@@ -82,13 +86,16 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import org.koin.compose.koinInject
 
 @Composable
 fun LoginScreen(
     viewModel: LoginViewModel,
-    onNavigateToHome: () -> Unit
+    onNavigateToHome: () -> Unit,
+    onRegisterClicked: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val platformActions = koinInject<PlatformActions>()
     var showGlobalError by remember { mutableStateOf<String?>(null) }
 
     // Collect global errors
@@ -109,13 +116,18 @@ fun LoginScreen(
     LoginContent(
         uiState = uiState,
         showGlobalError = showGlobalError,
+        onModeChanged = viewModel::onModeChanged,
         onPlateChanged = viewModel::onPlateChanged,
+        onPasswordChanged = viewModel::onPasswordChanged,
+        onEmailChanged = viewModel::onEmailChanged,
         onLoginClicked = viewModel::onLoginClicked,
         onGlobalErrorDismiss = { showGlobalError = null },
         onGlobalErrorRetry = {
             showGlobalError = null
             viewModel.onLoginClicked()
-        }
+        },
+        onRegisterClicked = onRegisterClicked,
+        onOpenSellClicked = { platformActions.openSellApp() }
     )
 }
 
@@ -123,13 +135,17 @@ fun LoginScreen(
 fun LoginContent(
     uiState: LoginViewModel.LoginUiState,
     showGlobalError: String? = null,
+    onModeChanged: (LoginMode) -> Unit = {},
     onPlateChanged: (String) -> Unit = {},
+    onPasswordChanged: (String) -> Unit = {},
+    onEmailChanged: (String) -> Unit = {},
     onLoginClicked: () -> Unit = {},
     onGlobalErrorDismiss: () -> Unit = {},
-    onGlobalErrorRetry: () -> Unit = {}
+    onGlobalErrorRetry: () -> Unit = {},
+    onRegisterClicked: () -> Unit = {},
+    onOpenSellClicked: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
-    val uriHandler = LocalUriHandler.current
     var isFocused by remember { mutableStateOf(false) }
 
     // --- Entrance animations ---
@@ -226,20 +242,138 @@ fun LoginContent(
                     lineHeight = 34.sp
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+//                Spacer(modifier = Modifier.height(12.dp))
+//                Text(
+//                    text = if (uiState.mode == LoginMode.PLACA) {
+//                        "Ingresa la placa de tu mototaxi"
+//                    } else {
+//                        "Ingresa tu correo y contraseña"
+//                    },
+//                    style = MaterialTheme.typography.bodyMedium,
+//                    color = NeutralGray500
+//                )
 
-                Text(
-                    text = "Ingresa la placa de tu mototaxi",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = NeutralGray500
-                )
-
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 // Input Section
+                if (uiState.mode == LoginMode.PLACA) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "PLACA DEL VEHÍCULO",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Gray,
+                            letterSpacing = 0.05.em
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        OutlinedTextField(
+                            value = uiState.plateInput,
+                            onValueChange = onPlateChanged,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(60.dp)
+                                .onFocusChanged { isFocused = it.isFocused },
+                            // Selector Placa/Correo (pedido explícito del
+                            // usuario, 2026-08-25): antes era un switch/pill
+                            // propio arriba del campo, después probamos un
+                            // dropdown en el label — en ambos casos vivía
+                            // fuera del campo. Pedido explícito de nuevo:
+                            // debe estar EN el campo, al start, mismo patrón
+                            // que un selector de código de país en un campo
+                            // de teléfono. Ícono en vez de texto ("PLACA")
+                            // porque ese texto ya lo dice el label de arriba.
+                            leadingIcon = {
+                                LoginModeIconSelector(
+                                    mode = uiState.mode,
+                                    onSelect = { mode ->
+                                        focusManager.clearFocus()
+                                        onModeChanged(mode)
+                                    }
+                                )
+                            },
+                            placeholder = {
+                                Text(text = "Ej: ABC123", color = Color.Gray.copy(alpha = 0.5f))
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Characters,
+                                imeAction = ImeAction.Next
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Brand600,
+                                unfocusedBorderColor = Color.Transparent,
+                                focusedContainerColor = Brand50,
+                                unfocusedContainerColor = Brand50,
+                                cursorColor = Brand600
+                            )
+                        )
+                    }
+
+                } else {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "CORREO ELECTRÓNICO",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Gray,
+                            letterSpacing = 0.05.em
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        OutlinedTextField(
+                            value = uiState.emailInput,
+                            onValueChange = onEmailChanged,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(60.dp),
+                            leadingIcon = {
+                                LoginModeIconSelector(
+                                    mode = uiState.mode,
+                                    onSelect = { mode ->
+                                        focusManager.clearFocus()
+                                        onModeChanged(mode)
+                                    }
+                                )
+                            },
+                            placeholder = {
+                                Text(text = "tucorreo@ejemplo.com", color = Color.Gray.copy(alpha = 0.5f))
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.None,
+                                keyboardType = KeyboardType.Email,
+                                imeAction = ImeAction.Next
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Brand600,
+                                unfocusedBorderColor = Color.Transparent,
+                                focusedContainerColor = Brand50,
+                                unfocusedContainerColor = Brand50,
+                                cursorColor = Brand600
+                            )
+                        )
+                    }
+
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Campo de contraseña — pedido explícito del usuario
+                // (2026-08-25): antes, en modo Placa, este campo pedía
+                // "N° DE DOCUMENTO (DNI/CE)" (con placeholder "Tu N° de
+                // documento") porque para un usuario sin correo el DNI/CE
+                // hace de contraseña en el backend. Confundía en la UI: para
+                // el usuario debe leerse siempre como "contraseña", sea cual
+                // sea el modo — el valor que se manda (`passwordInput`) y la
+                // lógica de login no cambian, solo el texto visible.
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "PLACA DEL VEHÍCULO",
+                        text = "CONTRASEÑA",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = Color.Gray,
@@ -249,29 +383,18 @@ fun LoginContent(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     OutlinedTextField(
-                        value = uiState.plateInput,
-                        onValueChange = onPlateChanged,
+                        value = uiState.passwordInput,
+                        onValueChange = onPasswordChanged,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(60.dp)
-                            .onFocusChanged { isFocused = it.isFocused },
+                            .height(60.dp),
                         placeholder = {
-                            Text(text = "Ej: ABC123", color = Color.Gray.copy(alpha = 0.5f))
+                            Text(text = "••••••••", color = Color.Gray.copy(alpha = 0.5f))
                         },
-//                        leadingIcon = {
-//                            Surface(
-//                                modifier = Modifier.padding(start = 12.dp).size(28.dp),
-//                                shape = RoundedCornerShape(6.dp),
-//                                color = Brand600
-//                            ) {
-//                                Box(contentAlignment = Alignment.Center) {
-//                                    Text("123", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-//                                }
-//                            }
-//                        },
                         singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Characters,
+                            keyboardType = KeyboardType.Password,
                             imeAction = ImeAction.Done
                         ),
                         keyboardActions = KeyboardActions(onDone = {
@@ -286,6 +409,17 @@ fun LoginContent(
                             unfocusedContainerColor = Brand50,
                             cursorColor = Brand600
                         )
+                    )
+                }
+
+                if (uiState.fieldError != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = uiState.fieldError,
+                        color = com.adt.adtclient.core.ui.theme.ErrorDark,
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
 
@@ -338,15 +472,17 @@ fun LoginContent(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = Brand600,
-                        modifier = Modifier.clickable { 
-                            uriHandler.openUri("https://www.facebook.com/profile.php?id=61581656594339")
-                        }
+                        modifier = Modifier.clickable(onClick = onRegisterClicked)
                     )
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Value Props Footer
+                // Value Props Footer — el tercer shortcut (antes "RÁPIDO" con
+                // el ícono de velocímetro) es ahora el acceso al módulo de
+                // ventas/asesores (adt_sell, integrado como módulo :sell).
+                // Solo tiene efecto en Android — en iOS
+                // PlatformActions.openSellApp() es un no-op (ver esa interfaz).
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -354,7 +490,7 @@ fun LoginContent(
                 ) {
                     FeatureItem(resource = Res.drawable.secure, label = "SEGURO")
                     FeatureItem(resource = Res.drawable.guaranteed, label = "OFICIAL")
-                    FeatureItem(resource = Res.drawable.dashboard, label = "RÁPIDO")
+                    FeatureItem(resource = Res.drawable.account, label = "ASESOR", onClick = onOpenSellClicked)
                 }
             }
         }
@@ -362,7 +498,7 @@ fun LoginContent(
         // Overlays
         LoadingOverlay(
             isVisible = uiState.isLoading,
-            message = "VERIFICANDO PLACA"
+            message = if (uiState.mode == LoginMode.PLACA) "VERIFICANDO PLACA" else "VERIFICANDO CORREO"
         )
 
         // Global error dialog
@@ -379,9 +515,101 @@ fun LoginContent(
     }
 }
 
+/**
+ * Selector de `LoginMode` (Placa/Correo) como `leadingIcon` del campo donde
+ * se escribe la placa o el correo — pedido explícito del usuario
+ * (2026-08-25): "así como hay campos donde seleccionar tu código de país
+ * para ingresar el número de teléfono", el selector debe vivir DENTRO del
+ * campo, al start, no como un switch/label aparte arriba (dos intentos
+ * previos: pill de ancho completo, luego un dropdown en el label — ambos
+ * fuera del campo). Ícono en vez de texto ("PLACA DEL VEHÍCULO" ya lo dice
+ * el label de arriba, repetirlo acá sería redundante): `license_plate` para
+ * Placa, glifo "@" para Correo (no hay ícono de sobre/email en el proyecto
+ * y no hay librería de íconos — mismo criterio que "▾"/"✓"/"→" en este
+ * archivo).
+ */
 @Composable
-private fun FeatureItem(resource: DrawableResource, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun LoginModeIconSelector(
+    mode: LoginMode,
+    onSelect: (LoginMode) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        Row(
+            modifier = Modifier
+                .clickable { expanded = true }
+                .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (mode == LoginMode.PLACA) {
+                Image(
+                    painter = painterResource(Res.drawable.license_plate),
+                    contentDescription = "Placa del vehículo",
+                    modifier = Modifier.size(20.dp),
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Brand600)
+                )
+            } else {
+                Text(
+                    text = "@",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Brand600
+                )
+            }
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = "▾",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = Brand600
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                leadingIcon = {
+                    Image(
+                        painter = painterResource(Res.drawable.license_plate),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Brand600)
+                    )
+                },
+                text = { Text(if (mode == LoginMode.PLACA) "✓  Placa del vehículo" else "Placa del vehículo") },
+                onClick = {
+                    expanded = false
+                    onSelect(LoginMode.PLACA)
+                }
+            )
+            DropdownMenuItem(
+                leadingIcon = {
+                    Text(
+                        text = "@",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Brand600
+                    )
+                },
+                text = { Text(if (mode == LoginMode.CORREO) "✓  Correo electrónico" else "Correo electrónico") },
+                onClick = {
+                    expanded = false
+                    onSelect(LoginMode.CORREO)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeatureItem(
+    resource: DrawableResource,
+    label: String,
+    onClick: (() -> Unit)? = null
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    ) {
         Surface(
             modifier = Modifier.size(44.dp),
             shape = CircleShape,
@@ -424,6 +652,7 @@ private fun PreviewLoginScreenWithPlate() {
         LoginContent(
             uiState = LoginViewModel.LoginUiState(
                 plateInput = "ABC123",
+                passwordInput = "12345678",
                 isButtonEnabled = true
             )
         )
@@ -437,6 +666,7 @@ private fun PreviewLoginScreenLoading() {
         LoginContent(
             uiState = LoginViewModel.LoginUiState(
                 plateInput = "ABC123",
+                passwordInput = "12345678",
                 isButtonEnabled = true,
                 isLoading = true
             )

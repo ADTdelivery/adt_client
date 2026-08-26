@@ -39,7 +39,7 @@ class MaintenanceViewModel(
                     ApiErrorCodes.TOKEN_EXPIRED,
                     ApiErrorCodes.TOKEN_INVALID,
                     ApiErrorCodes.TOKEN_MISSING -> {
-                        sessionManager.clearToken()
+                        sessionManager.clearSession()
                         _navigateToLogin.emit(Unit)
                     }
                     else -> {
@@ -64,7 +64,7 @@ class MaintenanceViewModel(
                     ApiErrorCodes.TOKEN_EXPIRED,
                     ApiErrorCodes.TOKEN_INVALID,
                     ApiErrorCodes.TOKEN_MISSING -> {
-                        sessionManager.clearToken()
+                        sessionManager.clearSession()
                         _navigateToLogin.emit(Unit)
                     }
                     else -> onError(error.message ?: "Error inesperado")

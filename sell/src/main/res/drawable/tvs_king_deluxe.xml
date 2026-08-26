@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- TVS King Deluxe - Azul -->
+    <path
+        android:fillColor="#2196F3"
+        android:pathData="M256,256m-200,0a200,200 0,1 1,400 0a200,200 0,1 1,-400 0"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M200,200h112v112h-112z"/>
+    <path
+        android:fillColor="#E3F2FD"
+        android:pathData="M150,280h212v40h-212z"/>
+</vector>

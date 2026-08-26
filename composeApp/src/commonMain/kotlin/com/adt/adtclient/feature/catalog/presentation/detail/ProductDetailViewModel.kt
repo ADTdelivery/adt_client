@@ -44,7 +44,7 @@ class ProductDetailViewModel(
                     val code = (error as? ApiException)?.code
                     when (code) {
                         ApiErrorCodes.TOKEN_EXPIRED, ApiErrorCodes.TOKEN_INVALID -> {
-                            sessionManager.clearToken()
+                            sessionManager.clearSession()
                             _navigateToLogin.emit(Unit)
                         }
                         "PRODUCT_NOT_FOUND" -> _uiState.value = UiState.Error(

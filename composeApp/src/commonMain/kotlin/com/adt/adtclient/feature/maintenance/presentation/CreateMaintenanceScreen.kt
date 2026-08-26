@@ -289,7 +289,7 @@ fun CreateMaintenanceScreen(
 private object PreviewActions : PlatformActions {
     override fun copyToClipboard(text: String, label: String) {}
     override fun openDialer(phone: String) {}
-    override fun openWhatsApp(phone: String, onNotInstalled: () -> Unit) {}
+    override fun openWhatsApp(phone: String, message: String?, onNotInstalled: () -> Unit) {}
     override fun pickImage(onResult: (String?) -> Unit) { onResult(null) }
     override fun takePhoto(onResult: (String?) -> Unit) { onResult(null) }
     override fun pickVideo(onResult: (String?) -> Unit) { onResult(null) }

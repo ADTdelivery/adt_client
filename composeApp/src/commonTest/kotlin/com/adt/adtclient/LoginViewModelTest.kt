@@ -99,7 +99,7 @@ class LoginViewModelTest {
     private fun createFakePlatformActions() = object : com.adt.adtclient.core.platform.PlatformActions {
         override fun copyToClipboard(text: String, label: String) {}
         override fun openDialer(phone: String) {}
-        override fun openWhatsApp(phone: String, onNotInstalled: () -> Unit) {}
+        override fun openWhatsApp(phone: String, message: String?, onNotInstalled: () -> Unit) {}
         override fun pickImage(onResult: (String?) -> Unit) {}
         override fun takePhoto(onResult: (String?) -> Unit) {}
         override fun downloadFile(url: String, fileName: String?) {}

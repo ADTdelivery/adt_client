@@ -1,0 +1,4 @@
+<resources>
+    <!-- app_name eliminado: MainActivity de este módulo ya no es LAUNCHER,
+         no necesita su propia etiqueta (usa la del host). -->
+</resources>

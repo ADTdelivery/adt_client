@@ -39,7 +39,7 @@ class PapeletasViewModel(
                         ApiErrorCodes.TOKEN_EXPIRED,
                         ApiErrorCodes.TOKEN_INVALID,
                         ApiErrorCodes.TOKEN_MISSING -> {
-                            sessionManager.clearToken()
+                            sessionManager.clearSession()
                             _navigateToLogin.emit(Unit)
                         }
                         else -> _uiState.value = UiState.Error(code = code ?: "UNKNOWN", message = error.message ?: "Error inesperado")
@@ -60,7 +60,7 @@ class PapeletasViewModel(
                     ApiErrorCodes.TOKEN_EXPIRED,
                     ApiErrorCodes.TOKEN_INVALID,
                     ApiErrorCodes.TOKEN_MISSING -> {
-                        sessionManager.clearToken()
+                        sessionManager.clearSession()
                         _navigateToLogin.emit(Unit)
                     }
                     else -> onError(error.message ?: "Error inesperado")

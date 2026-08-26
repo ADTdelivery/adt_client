@@ -1,7 +1,9 @@
 package com.adt.adtclient.core.platform
 
+import io.ktor.http.encodeURLParameter
 import platform.Foundation.NSURL
 import platform.Foundation.NSTimer
+import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIAlertController
 import platform.UIKit.UIAlertControllerStyleAlert
@@ -19,9 +21,19 @@ class IosPlatformActions : PlatformActions {
         UIApplication.sharedApplication.openURL(url)
     }
 
-    override fun openWhatsApp(phone: String, onNotInstalled: () -> Unit) {
+    override fun openUrl(url: String) {
+        val nsUrl = NSURL.URLWithString(url) ?: return
+        UIApplication.sharedApplication.openURL(nsUrl)
+    }
+
+    override fun openWhatsApp(phone: String, message: String?, onNotInstalled: () -> Unit) {
         val clean = phone.replace("+", "").replace(" ", "")
-        val url = NSURL.URLWithString("https://wa.me/$clean") ?: return
+        val urlString = if (message.isNullOrBlank()) {
+            "https://wa.me/$clean"
+        } else {
+            "https://wa.me/$clean?text=${message.encodeURLParameter()}"
+        }
+        val url = NSURL.URLWithString(urlString) ?: return
         val waUrl = NSURL.URLWithString("whatsapp://")
         if (waUrl != null && UIApplication.sharedApplication.canOpenURL(waUrl)) {
             UIApplication.sharedApplication.openURL(url)
@@ -100,5 +112,16 @@ class IosPlatformActions : PlatformActions {
     override fun getFcmToken(onResult: (String?) -> Unit) {
         // TODO: implement with [FIRMessaging messaging].FCMToken
         onResult(null)
+    }
+
+    override fun shareText(text: String) {
+        try {
+            val activityVC = UIActivityViewController(activityItems = listOf(text), applicationActivities = null)
+            val root = UIApplication.sharedApplication.keyWindow?.rootViewController
+            val presenter: UIViewController? = root ?: UIApplication.sharedApplication.delegate?.window?.rootViewController
+            presenter?.presentViewController(activityVC, true, null)
+        } catch (_: Throwable) {
+            // no-op if presentation fails
+        }
     }
 }

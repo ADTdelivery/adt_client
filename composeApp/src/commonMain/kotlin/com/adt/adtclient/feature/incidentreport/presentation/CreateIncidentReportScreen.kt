@@ -3,6 +3,9 @@ package com.adt.adtclient.feature.incidentreport.presentation
 import adtclient.composeapp.generated.resources.Res
 import adtclient.composeapp.generated.resources.camera
 import adtclient.composeapp.generated.resources.gallery
+import adtclient.composeapp.generated.resources.left_arrow
+import adtclient.composeapp.generated.resources.location
+import adtclient.composeapp.generated.resources.secure
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,7 +19,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +43,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,13 +55,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
-import com.adt.adtclient.core.network.NetworkConstants
 import com.adt.adtclient.core.platform.PlatformActions
 import com.adt.adtclient.core.ui.theme.Brand100
 import com.adt.adtclient.core.ui.theme.Brand700
@@ -59,33 +77,56 @@ import com.adt.adtclient.core.ui.theme.NeutralGray100
 import com.adt.adtclient.core.ui.theme.NeutralGray500
 import com.adt.adtclient.core.ui.theme.NeutralGray900
 import com.adt.adtclient.core.ui.theme.NeutralWhite
-import com.adt.adtclient.core.ui.theme.SuccessDark
-import com.adt.adtclient.core.ui.theme.SuccessLight
-import com.adt.adtclient.core.ui.theme.WarningDark
-import com.adt.adtclient.core.ui.theme.WarningLight
-import com.adt.adtclient.domain.model.incidentreport.Categoria
 import com.adt.adtclient.domain.model.incidentreport.Perjudicado
 import com.adt.adtclient.domain.model.incidentreport.TipoMultimedia
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 
 /**
- * Pasos 1-2 del flujo (secc. 3): arma el borrador y confirma el envío. Apenas
- * hay coordenadas, `UbicacionSection` muestra un mapa estático (imagen, mismo
- * mecanismo que `ReporteDetalleScreen` — `NetworkConstants.staticMapUrl` +
- * `AsyncImage`, no un SDK embebido) con el pin en el punto capturado — a
- * pedido explícito del usuario, 2026-08-12. El ajuste manual del documento
- * ("arrastrar el pin") se sigue resolviendo con dos campos numéricos, no
- * arrastrando sobre el mapa (el proyecto no tiene un mapa interactivo
- * multiplataforma, solo Android vía `ReportesMapaContent`) — el comportamiento
- * funcional es el mismo: coordenadas finales + `ubicacionAjustadaManualmente = true`.
+ * Pasos 1-2 del flujo (secc. 3): arma el borrador y confirma el envío.
+ *
+ * Rediseño 2026-08-20 siguiendo una spec funcional/visual dictada por el
+ * usuario al pie de la letra (reemplaza el rediseño anterior basado en los
+ * mockups `form_1.png`/`form_2.png` — decisión explícita del usuario de
+ * reemplazar todo, no de fusionar con lo anterior):
+ * - Header con degradado morado, esquinas inferiores redondeadas, ícono
+ *   decorativo de escudo, botón volver semi-transparente.
+ * - `UbicacionCard` con mapa en vivo embebido (`UbicacionMapaEnVivo`, Google
+ *   Maps Compose real en Android — Android-only, ver ese archivo) en vez del
+ *   mapa estático que usaba antes.
+ * - `ComentarioCard` con límite de 500 caracteres (antes 250).
+ * - `EvidenciaCard` con tiles en `LazyRow` (miniatura + peso + botón quitar) y
+ *   un tile final "Agregar más" de borde punteado, en vez de la lista
+ *   vertical + botón de ancho completo de antes.
+ * - `EnviarReporteBar` como `bottomBar` fijo de un `Scaffold` (antes el botón
+ *   estaba dentro del scroll).
+ *
+ * La categoría ya no llega como parámetro obligatorio de navegación ni se
+ * elige en el formulario (decisión de producto, 2026-08-20): el ViewModel la
+ * fija sola en "Robo" apenas carga el catálogo (ver
+ * `CreateIncidentReportViewModel.loadCategorias`). El resto del formulario
+ * queda oculto hasta que `state.categoria != null` (mismo gating que ya usan
+ * `mostrarPerjudicado`/`mostrarComentarioDetallado`), mientras tanto se
+ * muestra un loader — la espera es de red (catálogo de categorías), no de
+ * interacción del usuario. Este cambio viene de unificar el punto de entrada
+ * en `CapturarEvidenciaScreen` (cámara en vivo), que llega acá directo con
+ * una evidencia ya capturada mediante [evidenciaInicial] — sin pasar por la
+ * vieja pantalla de categorías.
+ *
+ * Los datos del reportante (nombre/apellido/documento/teléfono) tampoco se
+ * piden acá — se prellenan solos desde `SessionManager` (sesión por placa) en
+ * `CreateIncidentReportViewModel.prellenarReportanteDesdeSesion`, sin mostrar
+ * ningún campo editable. La app no guarda un DNI real en ningún lado
+ * (verificado: `SessionManager` solo tiene nombre completo, teléfono y
+ * dirección) — por decisión explícita del usuario, `reportanteDocumentoIdentidad`
+ * usa la placa del vehículo como valor, no es un documento de identidad real.
  */
 @Composable
 fun CreateIncidentReportScreen(
     viewModel: CreateIncidentReportViewModel,
-    categoria: Categoria,
     onBack: () -> Unit,
-    onSubmitted: (codigoSeguimiento: String) -> Unit
+    onSubmitted: (codigoSeguimiento: String) -> Unit,
+    evidenciaInicial: Pair<TipoMultimedia, String>? = null
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showGuardadoLocalDialog by remember { mutableStateOf(false) }
@@ -95,7 +136,9 @@ fun CreateIncidentReportScreen(
     // de "me mandó a otro lado sin avisar" sin confirmar si el envío salió bien.
     var reporteEnviado by remember { mutableStateOf<CreateReportEvent.Enviado?>(null) }
 
-    LaunchedEffect(categoria.id) { viewModel.setCategoria(categoria) }
+    LaunchedEffect(Unit) {
+        evidenciaInicial?.let { (tipo, path) -> viewModel.addEvidenciaPrecapturada(tipo, path) }
+    }
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
@@ -105,79 +148,94 @@ fun CreateIncidentReportScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        IncidentTopBar(title = "Nuevo reporte", subtitle = categoria.nombre, onBack = onBack)
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            ReportanteSection(
-                nombre = state.reportanteNombre,
-                apellido = state.reportanteApellido,
-                documentoIdentidad = state.reportanteDocumentoIdentidad,
-                telefono = state.reportanteTelefono,
-                onNombreChanged = viewModel::onReportanteNombreChanged,
-                onApellidoChanged = viewModel::onReportanteApellidoChanged,
-                onDocumentoChanged = viewModel::onReportanteDocumentoChanged,
-                onTelefonoChanged = viewModel::onReportanteTelefonoChanged
-            )
-
-            UbicacionSection(
-                isCapturing = state.isCapturingLocation,
-                error = state.locationError,
-                latitud = state.ubicacion?.latitud,
-                longitud = state.ubicacion?.longitud,
-                precisionMetros = state.ubicacion?.precisionMetros,
-                ajustadaManualmente = state.ubicacion?.ajustadaManualmente ?: false,
-                sugerirAjusteManual = state.sugerirAjusteManual,
-                onActualizar = viewModel::captureLocation,
-                onAjusteManual = viewModel::onUbicacionAjustadaManualmente
-            )
-
-            ComentarioSection(
-                detallado = state.mostrarComentarioDetallado,
-                comentario = state.comentario,
-                onComentarioChanged = viewModel::onComentarioChanged
-            )
-
-            MultimediaSection(
-                adjuntos = state.adjuntos,
-                onTomarFoto = viewModel::addPhotoFromCamera,
-                onFotoGaleria = viewModel::addPhotoFromGallery,
-                onGrabarVideo = viewModel::addVideoFromCamera,
-                onVideoGaleria = viewModel::addVideoFromGallery,
-                onGrabarAudio = viewModel::addAudioRecording,
-                onAudioArchivo = viewModel::addAudioFromFiles,
-                onQuitar = viewModel::removeMedia
-            )
-
-            if (state.mostrarPerjudicado) {
-                PerjudicadoSection(
-                    perjudicados = state.perjudicados,
-                    onAdd = viewModel::addPerjudicado,
-                    onUpdate = viewModel::updatePerjudicado,
-                    onRemove = viewModel::removePerjudicado
-                )
+    Scaffold(
+        containerColor = NeutralWhite,
+        // Por defecto `Scaffold` reserva la status bar dentro de `innerPadding`
+        // (contentWindowInsets = WindowInsets.safeDrawing) — eso empujaba todo
+        // el contenido, header incluido, por debajo de la status bar antes de
+        // que su propio fondo morado llegara a pintarse ahí. `.only(Bottom)`
+        // deja el top en 0 (edge-to-edge real, lo maneja `HeaderReporte` con su
+        // propio `.statusBarsPadding()` interno) pero conserva el inset
+        // inferior para que `EnviarReporteBar` no quede tapado por la barra de
+        // navegación del sistema.
+        contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Bottom),
+        bottomBar = {
+            // Fijo, fuera del scroll — a pedido explícito de la spec. Solo se
+            // muestra una vez hay categoría (siempre "Robo") para no ocupar
+            // espacio bajo el loader inicial.
+            if (state.categoria != null) {
+                EnviarReporteBar(enabled = viewModel.canSubmit(), onClick = viewModel::submit)
             }
+        }
+    ) { innerPadding ->
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            HeaderReporte(categoriaNombre = state.categoria?.nombre, onBack = onBack)
 
-            state.submitError?.let {
-                AlertBanner(text = it, tone = AlertTone.Error)
-            }
+            if (state.categoria == null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(color = Brand700)
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Spacer(Modifier.height(4.dp))
 
-            Button(
-                onClick = viewModel::submit,
-                enabled = viewModel.canSubmit(),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Brand700),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                Text("Enviar reporte", fontWeight = FontWeight.Bold)
+                    UbicacionCard(
+                        isCapturing = state.isCapturingLocation,
+                        error = state.locationError,
+                        latitud = state.ubicacion?.latitud,
+                        longitud = state.ubicacion?.longitud,
+                        precisionMetros = state.ubicacion?.precisionMetros,
+                        sugerirAjusteManual = state.sugerirAjusteManual,
+                        onActualizar = viewModel::captureLocation,
+                        onAjusteManual = viewModel::onUbicacionAjustadaManualmente
+                    )
+
+                    ComentarioCard(
+                        detallado = state.mostrarComentarioDetallado,
+                        comentario = state.comentario,
+                        onComentarioChanged = viewModel::onComentarioChanged
+                    )
+
+                    EvidenciaCard(
+                        adjuntos = state.adjuntos,
+                        onTomarFoto = viewModel::addPhotoFromCamera,
+                        onFotoGaleria = viewModel::addPhotoFromGallery,
+                        onGrabarVideo = viewModel::addVideoFromCamera,
+                        onVideoGaleria = viewModel::addVideoFromGallery,
+                        onGrabarAudio = viewModel::addAudioRecording,
+                        onAudioArchivo = viewModel::addAudioFromFiles,
+                        onQuitar = viewModel::removeMedia
+                    )
+
+                    // "Robo" (la categoría fija) es flujo RAPIDO, así que esto no
+                    // renderiza hoy — se deja el gating intacto (no hardcodeado a
+                    // "nunca mostrar") por si el flujo COMPLETO vuelve a ser
+                    // necesario más adelante.
+                    if (state.mostrarPerjudicado) {
+                        PerjudicadoSection(
+                            perjudicados = state.perjudicados,
+                            onAdd = viewModel::addPerjudicado,
+                            onUpdate = viewModel::updatePerjudicado,
+                            onRemove = viewModel::removePerjudicado
+                        )
+                    }
+
+                    state.submitError?.let {
+                        AlertBanner(text = it, tone = AlertTone.Error)
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                }
             }
-            Spacer(Modifier.height(32.dp))
         }
     }
 
@@ -235,6 +293,70 @@ fun CreateIncidentReportScreen(
     }
 }
 
+/**
+ * Header pedido en la spec: degradado morado (#4A2FBD → #6B4EE6, colores
+ * literales de la spec — no los tokens `Brand700`/`Brand900` del proyecto,
+ * que son más oscuros; se priorizó seguir la spec al pie de la letra por
+ * decisión explícita del usuario), esquinas inferiores redondeadas, botón
+ * volver circular semi-transparente (con contraste real esta vez porque el
+ * fondo ya no es blanco — a diferencia del rediseño anterior, acá no hace
+ * falta `Card`/sombra), e ícono de escudo decorativo arriba a la derecha.
+ * Sin asset de escudo+candado en el proyecto — se reusa `secure.png`
+ * (escudo+check) tintado blanco, mismo criterio ya aplicado en el resto de
+ * este módulo cuando falta un asset exacto.
+ */
+@Composable
+private fun HeaderReporte(categoriaNombre: String?, onBack: () -> Unit) {
+    val gradiente = Brush.linearGradient(colors = listOf(Color(0xFF4A2FBD), Color(0xFF6B4EE6)))
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+            // El fondo va ANTES de statusBarsPadding a propósito: así pinta
+            // hasta el borde real de la pantalla (edge-to-edge, la Activity ya
+            // llama enableEdgeToEdge() en MainActivity) y el inset de la
+            // status bar solo empuja el contenido de adentro, no el color de
+            // fondo. Además el `Scaffold` que envuelve esta pantalla ahora usa
+            // `contentWindowInsets = ...only(Bottom)` — si volviera a
+            // `safeDrawing` completo, el padding de arriba ya vendría
+            // reservado desde afuera y este `statusBarsPadding()` terminaría
+            // duplicando el espacio.
+            .background(gradiente)
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(NeutralWhite.copy(alpha = 0.2f))
+                    .clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(Res.drawable.left_arrow),
+                    contentDescription = "Volver",
+                    colorFilter = ColorFilter.tint(NeutralWhite),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            Image(
+                painter = painterResource(Res.drawable.secure),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(NeutralWhite.copy(alpha = 0.85f)),
+                modifier = Modifier.size(26.dp)
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("Nuevo reporte", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = NeutralWhite)
+        if (categoriaNombre != null) {
+            Text(categoriaNombre, style = MaterialTheme.typography.bodySmall, color = NeutralWhite.copy(alpha = 0.7f))
+        }
+    }
+}
+
 @Composable
 private fun SectionCard(content: @Composable () -> Unit) {
     Card(
@@ -247,66 +369,10 @@ private fun SectionCard(content: @Composable () -> Unit) {
     }
 }
 
-/** Datos del reportante (api-referencia-servicios.md: nombre/apellido/documento obligatorios, teléfono opcional). Nunca se muestran en el feed público. */
-@Composable
-private fun ReportanteSection(
-    nombre: String,
-    apellido: String,
-    documentoIdentidad: String,
-    telefono: String,
-    onNombreChanged: (String) -> Unit,
-    onApellidoChanged: (String) -> Unit,
-    onDocumentoChanged: (String) -> Unit,
-    onTelefonoChanged: (String) -> Unit
-) {
-    SectionCard {
-        SectionHeader(title = "Tus datos", subtitle = "Para que el punto de atención pueda contactarte")
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = nombre,
-                onValueChange = onNombreChanged,
-                label = { Text("Nombre") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Brand700, unfocusedBorderColor = NeutralGray100),
-                modifier = Modifier.weight(1f)
-            )
-            OutlinedTextField(
-                value = apellido,
-                onValueChange = onApellidoChanged,
-                label = { Text("Apellido") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Brand700, unfocusedBorderColor = NeutralGray100),
-                modifier = Modifier.weight(1f)
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = documentoIdentidad,
-            onValueChange = onDocumentoChanged,
-            label = { Text("Documento de identidad") },
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Brand700, unfocusedBorderColor = NeutralGray100),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = telefono,
-            onValueChange = onTelefonoChanged,
-            label = { Text("Teléfono (opcional)") },
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Brand700, unfocusedBorderColor = NeutralGray100),
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
+private const val COMENTARIO_MAX_LENGTH = 500
 
 @Composable
-private fun ComentarioSection(
+private fun ComentarioCard(
     detallado: Boolean,
     comentario: String,
     onComentarioChanged: (String) -> Unit
@@ -314,29 +380,36 @@ private fun ComentarioSection(
     SectionCard {
         SectionHeader(
             title = if (detallado) "Contanos qué pasó" else "Comentario (opcional)",
-            subtitle = if (detallado) "Cuanto más detalle, más rápido se puede atender" else null
+            subtitle = if (detallado) "Cuanto más detalle, más rápido se puede atender" else null,
+            leading = { EmojiBadge(emoji = "💬", size = 36.dp, fontSize = 16.sp) }
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = comentario,
-            onValueChange = onComentarioChanged,
+            onValueChange = { if (it.length <= COMENTARIO_MAX_LENGTH) onComentarioChanged(it) },
             modifier = Modifier.fillMaxWidth(),
             minLines = if (detallado) 4 else 2,
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Brand700, unfocusedBorderColor = NeutralGray100),
             placeholder = { Text("Describe brevemente lo ocurrido") }
         )
+        Text(
+            "${comentario.length}/$COMENTARIO_MAX_LENGTH",
+            style = MaterialTheme.typography.labelSmall,
+            color = NeutralGray500,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            textAlign = TextAlign.End
+        )
     }
 }
 
 @Composable
-private fun UbicacionSection(
+private fun UbicacionCard(
     isCapturing: Boolean,
     error: String?,
     latitud: Double?,
     longitud: Double?,
     precisionMetros: Double?,
-    ajustadaManualmente: Boolean,
     sugerirAjusteManual: Boolean,
     onActualizar: () -> Unit,
     onAjusteManual: (Double, Double) -> Unit
@@ -344,9 +417,25 @@ private fun UbicacionSection(
     SectionCard {
         SectionHeader(
             title = "Ubicación",
-            subtitle = "Capturada por GPS",
+            leading = {
+                Box(
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(Brand100),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.location),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(Brand700),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            },
             trailing = {
-                TextButton(onClick = onActualizar) { Text(if (latitud == null) "Obtener" else "Actualizar") }
+                TextButton(onClick = onActualizar) {
+                    Text("🔄", fontSize = 14.sp)
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (latitud == null) "Obtener" else "Actualizar")
+                }
             }
         )
         Spacer(Modifier.height(10.dp))
@@ -357,55 +446,31 @@ private fun UbicacionSection(
                 Text("Obteniendo tu ubicación…", color = NeutralGray500, style = MaterialTheme.typography.bodySmall)
             }
             latitud != null && longitud != null -> {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(NeutralGray100)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        // Sin números de lat/lng — el mapa de abajo ya
-                        // comunica la ubicación visualmente, mostrarlos
-                        // también era redundante (a pedido explícito del
-                        // usuario, mismo criterio ya aplicado en
-                        // ReporteDetalleScreen).
-                        Text(
-                            text = if (ajustadaManualmente) "Ajustada manualmente por vos" else "Ubicación capturada",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = NeutralGray900
-                        )
-                    }
-                    if (precisionMetros != null) {
-                        val buena = precisionMetros <= 100.0
-                        StatusPill(
-                            text = "±${precisionMetros.toInt()} m",
-                            background = if (buena) SuccessLight else WarningLight,
-                            foreground = if (buena) SuccessDark else WarningDark
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                // Mapa estático (imagen, no un SDK embebido) apenas hay
-                // coordenadas — mismo mecanismo ya probado en el detalle de
-                // un reporte (NetworkConstants.staticMapUrl + AsyncImage), se
-                // re-pide solo cuando lat/lng cambian porque el modelo de
-                // Coil ya cachea por URL. Se actualiza solo si el usuario
-                // toca "Actualizar" arriba o ajusta el pin a mano más abajo.
+                // Mapa en vivo embebido (Google Maps Compose, Android-only —
+                // ver `UbicacionMapaContent.kt`) con marcador + círculo de
+                // precisión + FAB para recentrar, pedido explícito de la
+                // spec. Reemplaza el mapa estático que este formulario usaba
+                // antes.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(160.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .height(200.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(NeutralGray100)
                 ) {
-                    AsyncImage(
-                        model = NetworkConstants.staticMapUrl(latitud, longitud),
-                        contentDescription = "Mapa con tu ubicación",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                    UbicacionMapaEnVivo(
+                        latitud = latitud,
+                        longitud = longitud,
+                        precisionMetros = precisionMetros,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                if (precisionMetros != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Precisión: ±${precisionMetros.toInt()} m",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NeutralGray500
                     )
                 }
             }
@@ -458,8 +523,10 @@ private fun UbicacionSection(
     }
 }
 
+private val EVIDENCIA_TILE_SIZE = 130.dp
+
 @Composable
-private fun MultimediaSection(
+private fun EvidenciaCard(
     adjuntos: List<AdjuntoUi>,
     onTomarFoto: () -> Unit,
     onFotoGaleria: () -> Unit,
@@ -472,32 +539,30 @@ private fun MultimediaSection(
     var showSheet by remember { mutableStateOf(false) }
 
     SectionCard {
-        SectionHeader(title = "Evidencia", subtitle = "Obligatoria — al menos una foto, video o audio")
-        Spacer(Modifier.height(12.dp))
-
-        if (adjuntos.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                adjuntos.forEachIndexed { index, item ->
-                    AdjuntoRow(item = item, onQuitar = { onQuitar(index) })
+        SectionHeader(
+            title = "Evidencia",
+            subtitle = "Obligatoria — al menos una foto, video o audio",
+            leading = {
+                Box(
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(Brand100),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.camera),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(Brand700),
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
-            Spacer(Modifier.height(10.dp))
-        }
+        )
+        Spacer(Modifier.height(12.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth().clickable { showSheet = true },
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = Brand100),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("+ ", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Brand900)
-                Text("Agregar evidencia", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Brand900)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            itemsIndexed(adjuntos, key = { _, item -> item.input.localPath }) { index, item ->
+                EvidenciaTile(item = item, onQuitar = { onQuitar(index) })
             }
+            item { AgregarMasTile(onClick = { showSheet = true }) }
         }
     }
 
@@ -512,6 +577,105 @@ private fun MultimediaSection(
             onAudioArchivo = { showSheet = false; onAudioArchivo() }
         )
     }
+}
+
+/** Tile de evidencia ya agregada: miniatura + badge de peso (esquina inferior izq.) + botón quitar (esquina superior der.) — mockup form_1.png. */
+@Composable
+private fun EvidenciaTile(item: AdjuntoUi, onQuitar: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(EVIDENCIA_TILE_SIZE)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brand100)
+    ) {
+        val thumb = item.thumbnailPath
+        if (thumb != null) {
+            coil3.compose.AsyncImage(
+                model = thumb,
+                contentDescription = item.input.nombreArchivoOriginal,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+            )
+            if (item.input.tipo == TipoMultimedia.VIDEO) {
+                Box(
+                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("▶", color = NeutralWhite, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(item.input.tipo.emoji(), fontSize = 28.sp)
+            }
+        }
+
+        // Badge de peso — esquina inferior izquierda, mockup form_1.png ("2.4 MB").
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(6.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color.Black.copy(alpha = 0.6f))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text(formatTamano(item.input.tamanoBytes), style = MaterialTheme.typography.labelSmall, color = NeutralWhite)
+        }
+
+        // Botón quitar — esquina superior derecha.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(6.dp)
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(NeutralWhite)
+                .clickable(onClick = onQuitar),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("✕", style = MaterialTheme.typography.labelSmall, color = NeutralGray900)
+        }
+    }
+}
+
+/** Tile "Agregar más" — fondo gris claro + borde punteado + "+" circular, mockup form_1.png. Abre el mismo bottom sheet de siempre. */
+@Composable
+private fun AgregarMasTile(onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .size(EVIDENCIA_TILE_SIZE)
+            .clip(RoundedCornerShape(14.dp))
+            .background(NeutralGray100)
+            .dashedBorder(color = Brand700.copy(alpha = 0.4f), cornerRadius = 14.dp)
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier.size(28.dp).clip(CircleShape).background(Brand100),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("+", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Brand700)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text("Agregar más", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = NeutralGray900, textAlign = TextAlign.Center)
+        Text("Fotos, videos o audios", style = MaterialTheme.typography.labelSmall, color = NeutralGray500, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * Borde punteado — no existe como modifier nativo en Compose. `drawWithContent`
+ * + `Stroke(pathEffect = dashPathEffect(...))` es la forma estándar de
+ * dibujarlo, disponible en commonMain (Skia vía Compose Multiplatform).
+ */
+private fun Modifier.dashedBorder(color: Color, cornerRadius: Dp, strokeWidth: Dp = 1.5.dp): Modifier = this.drawWithContent {
+    drawContent()
+    drawRoundRect(
+        color = color,
+        cornerRadius = CornerRadius(cornerRadius.toPx(), cornerRadius.toPx()),
+        style = Stroke(width = strokeWidth.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f), 0f))
+    )
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -592,75 +756,61 @@ private fun MediaActionTile(
     }
 }
 
-@Composable
-private fun AdjuntoRow(item: AdjuntoUi, onQuitar: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(NeutralGray100)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AdjuntoThumbnail(item)
-        Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(item.input.nombreArchivoOriginal, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, maxLines = 1)
-            item.input.duracionSegundos?.let {
-                Text("${it}s", style = MaterialTheme.typography.labelSmall, color = NeutralGray500)
-            }
-        }
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(NeutralWhite)
-                .clickable(onClick = onQuitar),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("✕", style = MaterialTheme.typography.labelMedium, color = NeutralGray500)
-        }
-    }
-}
-
-/** Miniatura real para foto/video (Coil); el audio no tiene frame que mostrar, va con ícono fijo. */
-@Composable
-private fun AdjuntoThumbnail(item: AdjuntoUi) {
-    val thumb = item.thumbnailPath
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Brand100),
-        contentAlignment = Alignment.Center
-    ) {
-        if (thumb != null) {
-            coil3.compose.AsyncImage(
-                model = thumb,
-                contentDescription = item.input.nombreArchivoOriginal,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop
-            )
-            if (item.input.tipo == TipoMultimedia.VIDEO) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.25f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("▶", color = NeutralWhite, style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        } else {
-            Text(item.input.tipo.emoji(), fontSize = 18.sp)
-        }
-    }
-}
-
 private fun TipoMultimedia.emoji(): String = when (this) {
     TipoMultimedia.FOTO -> "📷"
     TipoMultimedia.VIDEO -> "🎥"
     TipoMultimedia.AUDIO -> "🎙️"
+}
+
+/**
+ * `tamanoBytes` arranca en 0 y se completa en segundo plano después de
+ * agregar el adjunto (ver `CreateIncidentReportViewModel.agregarDesdeRuta` —
+ * evita bloquear el hilo principal leyendo el archivo entero antes de
+ * mostrarlo). Mientras tanto se muestra "…" en vez de "0 KB", que sería
+ * engañoso.
+ */
+private fun formatTamano(bytes: Long): String {
+    if (bytes <= 0) return "…"
+    val kb = bytes / 1024.0
+    if (kb < 1024) return "${redondear1(kb)} KB"
+    return "${redondear1(kb / 1024.0)} MB"
+}
+
+private fun redondear1(valor: Double): Double = kotlin.math.round(valor * 10) / 10.0
+
+/**
+ * Barra fija (`Scaffold.bottomBar`) con el botón de enviar + texto de
+ * privacidad — mockup form_1.png. Sin ícono de avión de papel real (no hay
+ * `Icons.Filled.Send` disponible: el proyecto no tiene la dependencia de
+ * Material Icons, ver nota de `IncidentReportComponents.kt`) — un glifo de
+ * flecha simple cumple la misma función visual sin agregar una librería
+ * nueva solo por un ícono.
+ */
+@Composable
+private fun EnviarReporteBar(enabled: Boolean, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(NeutralWhite)
+            // `Scaffold` no le aplica insets a `bottomBar` por su cuenta (a
+            // diferencia de `innerPadding`, que sí maneja) — sin esto el botón
+            // quedaba pegado o tapado por la barra de navegación del sistema.
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Brand700),
+            modifier = Modifier.fillMaxWidth().height(52.dp)
+        ) {
+            Text("➤", fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(8.dp))
+            Text("Enviar reporte", fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(6.dp))
+    }
 }
 
 @Composable

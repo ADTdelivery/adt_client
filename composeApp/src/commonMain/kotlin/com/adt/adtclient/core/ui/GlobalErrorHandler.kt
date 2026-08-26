@@ -5,7 +5,7 @@ import com.adt.adtclient.core.storage.SessionManager
 
 /**
  * Intercepts TOKEN_EXPIRED / TOKEN_INVALID / TOKEN_MISSING from any ViewModel.
- * Returns true if the error was handled globally (token cleared + navigation triggered).
+ * Returns true if the error was handled globally (session wiped + navigation triggered).
  */
 class GlobalErrorHandler(
     private val sessionManager: SessionManager
@@ -18,7 +18,11 @@ class GlobalErrorHandler(
             ApiErrorCodes.TOKEN_EXPIRED,
             ApiErrorCodes.TOKEN_INVALID,
             ApiErrorCodes.TOKEN_MISSING -> {
-                sessionManager.clearToken()
+                // Same as a manual logout: this account's session is dead,
+                // so nothing from it (SharedPreferences/NSUserDefaults data +
+                // in-memory caches) should linger on the device — see
+                // SessionManager.clearSession().
+                sessionManager.clearSession()
                 onNavigateToLogin()
                 true
             }

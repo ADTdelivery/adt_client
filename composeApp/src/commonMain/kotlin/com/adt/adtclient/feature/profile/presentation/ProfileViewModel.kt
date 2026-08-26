@@ -37,17 +37,24 @@ class ProfileViewModel(
         viewModelScope.launch {
             _logoutState.value = LogoutState.Processing
 
+            // Capture what the API call needs BEFORE wiping local state below.
+            val plateForApiCall = plate
+            val deviceId = sessionManager.getDeviceId()
+
             // ══════════════════════════════════════════════════
-            // GOLDEN RULE: clear token FIRST, then call API.
-            // If server fails, client is already disconnected.
+            // GOLDEN RULE: wipe local state FIRST, then call API.
+            // If server fails, client is already disconnected —
+            // and nothing from the previous account lingers on the
+            // device (SharedPreferences/NSUserDefaults session data +
+            // in-memory caches).
             // ══════════════════════════════════════════════════
-            sessionManager.clearToken()
+            sessionManager.clearSession()
 
             // Call server in background (non-blocking for navigation)
             runCatching {
                 authRepository.logout(
-                    plate = plate,
-                    deviceId = sessionManager.getDeviceId()
+                    plate = plateForApiCall,
+                    deviceId = deviceId
                 )
             }
             // Regardless of result → navigate to Login

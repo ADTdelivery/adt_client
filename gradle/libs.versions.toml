@@ -1,7 +1,7 @@
 [versions]
 agp = "8.11.2"
 android-compileSdk = "36"
-android-minSdk = "24"
+android-minSdk = "29"
 android-targetSdk = "36"
 androidx-activity = "1.13.0"
 androidx-appcompat = "1.7.1"
@@ -25,12 +25,32 @@ coil = "3.2.0"
 googleGmsGoogleServices = "4.4.4"
 firebaseInappmessagingDisplay = "22.0.3"
 firebaseMessaging = "24.1.0"
-# Vista "Mapa" del feed de reportes de incidentes (ReportesMapaContent) —
-# Android únicamente, ver esa nota en IncidentReportListScreen.kt para el
-# porqué (iOS no tiene CocoaPods/SPM configurado y ya tiene bugs de
-# compilación preexistentes sin relación con esto).
+# Vista "Mapa" del feed de reportes de incidentes (ReportesMapaContent) y
+# UbicacionMapaEnVivo — Android únicamente, ver esa nota en
+# IncidentReportListScreen.kt para el porqué (iOS no tiene CocoaPods/SPM
+# configurado y ya tiene bugs de compilación preexistentes sin relación con
+# esto). ⚠️ 2026-08-25: pendiente de migrar a MapLibre (ver `maplibre` abajo)
+# — VehicleTrackingMapContent ya se migró como piloto, estas dos quedan con
+# Google Maps por ahora. Borrar estas dos líneas + el API key de
+# AndroidManifest cuando se migren también.
 playServicesMaps = "19.1.0"
 mapsCompose = "6.4.1"
+# Mapa GPS del vehículo (VehicleTrackingMapContent) — reemplaza a Google Maps
+# Compose en esa pantalla (piloto 2026-08-25, pedido explícito del usuario:
+# "mapas opensource que sean más ligeros y rápidos"). Se evaluó MapLibre
+# Compose Multiplatform (Android+iOS con una sola implementación) pero exige
+# Kotlin 2.4.10 + Compose Multiplatform 1.12.0, y este último a su vez exige
+# AGP 9.1.0+/compileSdk 37 — una modernización de build completa que el
+# usuario decidió no encarar ahora. Se usa en cambio el SDK clásico de
+# MapLibre Native para Android (`View` + `AndroidView`, sin exigencias de
+# Kotlin/Compose/AGP más nuevas que las que ya tenía el proyecto), con tiles
+# vectoriales gratis de OpenFreeMap (sin API key, sin límite de uso).
+maplibre = "13.5.1"
+# Cámara en vivo de "Capturar evidencia" (CapturarEvidenciaScreen) — Android
+# únicamente, mismo motivo/precedente que playServicesMaps/mapsCompose arriba
+# (iOS sin CocoaPods/SPM). Un solo version.ref para las 4 libs porque son
+# hermanas androidx.camera:* que deben moverse en lockstep.
+camerax = "1.4.1"
 # Animación Lottie de pantalla completa mientras se envía un reporte
 # (CreateIncidentReportScreen) — Compottie es KMP real (Android + iOS, no
 # como Maps/Video), no hace falta el mismo tipo de recorte por plataforma.
@@ -103,6 +123,12 @@ firebase-inappmessaging-display = { group = "com.google.firebase", name = "fireb
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging", version.ref = "firebaseMessaging" }
 play-services-maps = { group = "com.google.android.gms", name = "play-services-maps", version.ref = "playServicesMaps" }
 maps-compose = { group = "com.google.maps.android", name = "maps-compose", version.ref = "mapsCompose" }
+maplibre-android-sdk = { group = "org.maplibre.gl", name = "android-sdk", version.ref = "maplibre" }
+androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
+androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
+androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
+androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
+androidx-camera-video = { group = "androidx.camera", name = "camera-video", version.ref = "camerax" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

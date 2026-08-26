@@ -30,13 +30,14 @@ class AndroidPlatformActions(
         context.startActivity(intent)
     }
 
-    override fun openWhatsApp(phone: String, onNotInstalled: () -> Unit) {
+    override fun openWhatsApp(phone: String, message: String?, onNotInstalled: () -> Unit) {
         val clean = phone.replace("+", "").replace(" ", "")
         val waPackage = "com.whatsapp"
         try {
             context.packageManager.getPackageInfo(waPackage, 0)
+            val url = if (message.isNullOrBlank()) "https://wa.me/$clean" else "https://wa.me/$clean?text=${Uri.encode(message)}"
             val intent = Intent(Intent.ACTION_VIEW).apply {
-                data = Uri.parse("https://wa.me/$clean")
+                data = Uri.parse(url)
                 setPackage(waPackage)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
@@ -244,6 +245,30 @@ class AndroidPlatformActions(
             context.startActivity(intent)
         } catch (e: Exception) {
             showToast("No se pudo abrir el enlace")
+        }
+    }
+
+    override fun openSellApp() {
+        try {
+            val intent = Intent(context, com.adt.adtclient.sell.MainActivity::class.java)
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            showToast("No se pudo abrir el módulo de ventas: ${e.message}")
+        }
+    }
+
+    override fun shareText(text: String) {
+        try {
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            val chooser = Intent.createChooser(sendIntent, null)
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(chooser)
+        } catch (e: Exception) {
+            showToast("No se pudo compartir")
         }
     }
 }

@@ -2,12 +2,12 @@ package com.adt.adtclient.core.network
 
 object NetworkConstants {
     // DEV environment base URL
-    const val BASE_URL_DEV = "http://192.168.100.80:8069/"
+    const val BASE_URL_DEV = "http://192.168.100.84:8069/"
     // RELEASE environment base URL
     const val BASE_URL_RELEASE = "http://52.15.86.160:8074/"
 
     // Default base URL (switch based on build)
-    const val BASE_URL = BASE_URL_RELEASE
+    const val BASE_URL = BASE_URL_DEV
 
     // Endpoints
     const val LOGIN = "v1/auth/login"
@@ -30,6 +30,17 @@ object NetworkConstants {
     const val MAINTENANCE_PREVENTIVO_PENDIENTES = "v1/mantenimiento-preventivo/pendientes"
     const val MAINTENANCE_PREVENTIVO_ORIGENES = "v1/mantenimiento-preventivo/origenes"
     const val MAINTENANCE_PREVENTIVO_ATENCION = "v1/mantenimiento-preventivo/atencion"
+
+    // Registro de cliente "invitado" (feature/registration) + login por
+    // correo/contraseña + Beneficios — implementados en `adt_comercial` según
+    // context/registrar-cliente-servicios-implementados.md (reemplaza a
+    // registrar-cliente-servicio-propuesto.md, la propuesta original). Mismo
+    // host/envelope que el resto de estas constantes — NO es el host aparte
+    // de reportes de incidentes.
+    const val CUSTOMERS_REGISTER = "v1/customers/register"
+    fun customersRegisterEstado(solicitudId: Long) = "v1/customers/register/$solicitudId"
+    const val LOGIN_EMAIL = "v1/auth/login-email"
+    const val BENEFICIOS = "v1/beneficios"
 
     // Items de contenido configurable desde Odoo (HU-014, ver
     // context/API-content-items.md) — carruseles/banners genéricos armados

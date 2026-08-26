@@ -352,7 +352,7 @@ private fun MaintenanceEmptyState(onOpenCreateMaintenance: () -> Unit) {
 private object PreviewPlatformActions : PlatformActions {
     override fun copyToClipboard(text: String, label: String) {}
     override fun openDialer(phone: String) {}
-    override fun openWhatsApp(phone: String, onNotInstalled: () -> Unit) {}
+    override fun openWhatsApp(phone: String, message: String?, onNotInstalled: () -> Unit) {}
     override fun pickImage(onResult: (String?) -> Unit) {
         onResult(null)
     }

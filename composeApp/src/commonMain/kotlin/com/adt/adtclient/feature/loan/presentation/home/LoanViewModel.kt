@@ -56,7 +56,7 @@ class LoanViewModel(
                         ApiErrorCodes.TOKEN_EXPIRED,
                         ApiErrorCodes.TOKEN_INVALID,
                         ApiErrorCodes.TOKEN_MISSING -> {
-                            sessionManager.clearToken()
+                            sessionManager.clearSession()
                             _navigateToLogin.emit(Unit)
                         }
                         else -> {

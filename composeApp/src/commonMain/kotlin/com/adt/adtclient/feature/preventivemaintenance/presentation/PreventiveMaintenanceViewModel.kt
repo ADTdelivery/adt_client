@@ -64,7 +64,7 @@ class PreventiveMaintenanceViewModel(
                     MaintLog.e("ViewModel", "loadPendientes: failed code=$code", error)
                     if (code == ApiErrorCodes.TOKEN_EXPIRED || code == ApiErrorCodes.TOKEN_INVALID) {
                         MaintLog.d("ViewModel", "loadPendientes: token invalid/expired, navigating to login")
-                        sessionManager.clearToken()
+                        sessionManager.clearSession()
                         _navigateToLogin.emit(Unit)
                     }
                 }

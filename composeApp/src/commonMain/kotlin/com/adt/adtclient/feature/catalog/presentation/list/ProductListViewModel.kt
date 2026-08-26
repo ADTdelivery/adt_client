@@ -97,7 +97,7 @@ class ProductListViewModel(
             }.onFailure { error ->
                 val code = (error as? ApiException)?.code
                 if (code == ApiErrorCodes.TOKEN_EXPIRED || code == ApiErrorCodes.TOKEN_INVALID) {
-                    sessionManager.clearToken()
+                    sessionManager.clearSession()
                     _navigateToLogin.emit(Unit)
                 } else {
                     _uiState.update {

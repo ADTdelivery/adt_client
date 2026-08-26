@@ -33,4 +33,12 @@ object ApiErrorCodes {
     const val NO_VEHICLE = "NO_VEHICLE"
     const val PLATE_TOKEN_MISMATCH = "PLATE_TOKEN_MISMATCH"
     const val NOT_FOUND = "NOT_FOUND"
+
+    // Registro de cliente / login por correo / login por placa con contraseña
+    // (context/registrar-cliente-servicios-implementados.md).
+    const val INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
+    const val EMAIL_DUPLICADO = "EMAIL_DUPLICADO"
+    const val SELFIE_MUY_GRANDE = "SELFIE_MUY_GRANDE"
+    const val SELFIE_INVALIDA = "SELFIE_INVALIDA"
+    const val SOLICITUD_NOT_FOUND = "SOLICITUD_NOT_FOUND"
 }
