@@ -114,7 +114,7 @@ fun RegisterSentinelReportScreen(
             currentPhotoPath = photoFile.absolutePath
             photoUri = FileProvider.getUriForFile(
                 context,
-                "${context.packageName}.fileprovider",
+                "${context.packageName}.sellprovider",
                 photoFile
             )
             photoUri?.let { uri ->
@@ -139,7 +139,7 @@ fun RegisterSentinelReportScreen(
             currentPhotoPath = photoFile.absolutePath
             photoUri = FileProvider.getUriForFile(
                 context,
-                "${context.packageName}.fileprovider",
+                "${context.packageName}.sellprovider",
                 photoFile
             )
             photoUri?.let { uri ->

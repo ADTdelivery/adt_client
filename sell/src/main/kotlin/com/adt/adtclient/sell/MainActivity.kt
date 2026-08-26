@@ -136,6 +136,20 @@ class MainActivity : ComponentActivity() {
     // Estado observable para el intent - se actualiza cuando llega un nuevo intent
     private val currentIntentState = mutableStateOf<Intent?>(null)
 
+    // Estado de sesión a nivel de Activity: se necesita ya inicializado antes de
+    // setContent, porque handleLogout() (usado por ServiceLocator.init) lo referencia.
+    private val loggedInUserState = mutableStateOf<com.adt.adtclient.sell.domain.model.LoginResult?>(null)
+    private val currentScreenState = mutableStateOf<Screen>(Screen.Login)
+
+    private fun handleLogout() {
+        runOnUiThread {
+            ServiceLocator.getTokenManager().clearAll()
+            NotificationHelper.clearAllSessionData(this)
+            loggedInUserState.value = null
+            currentScreenState.value = Screen.Login
+        }
+    }
+
     // Launcher para solicitar permiso de notificaciones (Android 13+)
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -152,6 +166,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        // Debe inicializarse ANTES de requestNotificationPermission(): si el permiso
+        // ya estaba concedido, initializeFCM() -> sendFcmTokenToServer() llama a
+        // ServiceLocator.getTokenManager() de forma síncrona, y necesita que
+        // tokenManager ya exista (ver ServiceLocator.kt).
+        ServiceLocator.init(this, ::handleLogout)
+
         // Solicitar permiso de notificaciones
         requestNotificationPermission()
 
@@ -160,9 +180,6 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             AdtcorporationTheme {
-                val loggedInUserState = remember { mutableStateOf<com.adt.adtclient.sell.domain.model.LoginResult?>(null) }
-                val currentScreenState = remember { mutableStateOf<Screen>(Screen.Login) }
-
                 // Estado para manejar la navegación desde notificaciones
                 val pendingNavigation = remember { mutableStateOf<Pair<String?, Boolean>?>(null) }
 
@@ -178,18 +195,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-
-                // Initialize ServiceLocator with auto-logout callback
-                val handleLogout = {
-                    runOnUiThread {
-                        ServiceLocator.getTokenManager().clearAll()
-                        NotificationHelper.clearAllSessionData(this@MainActivity)
-                        loggedInUserState.value = null
-                        currentScreenState.value = Screen.Login
-                    }
-                }
-
-                ServiceLocator.init(this, handleLogout)
 
                 // Check for existing token and restore session
                 val tokenManager = ServiceLocator.getTokenManager()

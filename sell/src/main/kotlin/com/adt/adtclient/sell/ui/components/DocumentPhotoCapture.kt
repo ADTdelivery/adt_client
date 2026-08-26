@@ -121,7 +121,7 @@ fun rememberDocumentPhotoCapture(
         if (isGranted) {
             val file = createImageFile(context)
             currentPhotoPath = file.absolutePath
-            photoUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            photoUri = FileProvider.getUriForFile(context, "${context.packageName}.sellprovider", file)
             photoUri?.let { cameraLauncher.launch(it) }
         } else {
             Toast.makeText(context, "Se requiere permiso de cámara para tomar fotos", Toast.LENGTH_SHORT).show()
@@ -133,7 +133,7 @@ fun rememberDocumentPhotoCapture(
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             val file = createImageFile(context)
             currentPhotoPath = file.absolutePath
-            photoUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            photoUri = FileProvider.getUriForFile(context, "${context.packageName}.sellprovider", file)
             photoUri?.let { cameraLauncher.launch(it) }
         } else {
             cameraPermissionLauncher.launch(Manifest.permission.CAMERA)

@@ -39,15 +39,24 @@ dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
     implementation("androidx.activity:activity-compose:1.12.3")
-    implementation(platform("androidx.compose:compose-bom:2024.09.00"))
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
-    debugImplementation("androidx.compose.ui:ui-tooling")
+    // Mismos artefactos org.jetbrains.compose (Compose Multiplatform) que usa
+    // :composeApp, en vez del androidx compose-bom por separado: ambos
+    // publican las clases de androidx.compose.* y, al convivir en el mismo
+    // APK, solo sobrevive una versión mezclada en el dex final — un
+    // NoSuchMethodError esperando a pasar si quedan desalineadas (ver
+    // memoria "adt_sell_integration" / crash de ExposedDropdownMenuBox).
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.uiToolingPreview)
+    implementation(libs.compose.material3)
+    debugImplementation(libs.compose.uiTooling)
 
-    // Material Icons Extended
-    implementation("androidx.compose.material:material-icons-extended:1.5.4")
+    // Material Icons Extended — 1.5.4 no trae los iconos AutoMirrored que usa
+    // este módulo; antes compilaba porque el compose-bom forzaba una versión
+    // más nueva por conflicto de versiones. Al quitar el bom hay que pinnear
+    // una versión explícita con esos iconos.
+    implementation("androidx.compose.material:material-icons-extended:1.7.8")
 
     // Coil for image loading
     implementation("io.coil-kt:coil-compose:2.5.0")

@@ -324,7 +324,7 @@ fun SentinelReportResultScreen(
                                     if (downloadedFiles.isNotEmpty()) {
                                         val fileUri = FileProvider.getUriForFile(
                                             context,
-                                            "${context.packageName}.fileprovider",
+                                            "${context.packageName}.sellprovider",
                                             downloadedFiles[0].parentFile ?: downloadedFiles[0]
                                         )
                                         setDataAndType(fileUri, "resource/folder")

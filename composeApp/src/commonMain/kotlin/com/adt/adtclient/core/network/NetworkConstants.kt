@@ -7,7 +7,7 @@ object NetworkConstants {
     const val BASE_URL_RELEASE = "http://52.15.86.160:8074/"
 
     // Default base URL (switch based on build)
-    const val BASE_URL = BASE_URL_DEV
+    const val BASE_URL = BASE_URL_RELEASE
 
     // Endpoints
     const val LOGIN = "v1/auth/login"

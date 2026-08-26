@@ -296,7 +296,7 @@ fun PhotoSection(
             currentPhotoPath = photoFile.absolutePath
             tempPhotoUri = FileProvider.getUriForFile(
                 context,
-                "${context.packageName}.fileprovider",
+                "${context.packageName}.sellprovider",
                 photoFile
             )
             tempPhotoUri?.let { uri ->
@@ -321,7 +321,7 @@ fun PhotoSection(
             currentPhotoPath = photoFile.absolutePath
             tempPhotoUri = FileProvider.getUriForFile(
                 context,
-                "${context.packageName}.fileprovider",
+                "${context.packageName}.sellprovider",
                 photoFile
             )
             tempPhotoUri?.let { uri ->

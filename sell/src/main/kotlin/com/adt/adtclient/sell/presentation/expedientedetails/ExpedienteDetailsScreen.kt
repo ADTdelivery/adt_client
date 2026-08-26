@@ -632,7 +632,7 @@ private fun saveAndOpenPdf(context: Context, payload: ExpedientePdfDownload): Bo
         val uri: Uri = try {
             FileProvider.getUriForFile(
                 context,
-                "${context.packageName}.fileprovider",
+                "${context.packageName}.sellprovider",
                 file
             )
         } catch (e: Exception) {

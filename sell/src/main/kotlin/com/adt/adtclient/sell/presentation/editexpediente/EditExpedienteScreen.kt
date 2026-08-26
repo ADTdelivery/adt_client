@@ -1112,7 +1112,7 @@ fun DocumentItem(doc: DocumentState, onDocumentUploaded: (String, String) -> Uni
             currentPhotoPath = photoFile.absolutePath
             photoUri = FileProvider.getUriForFile(
                 context,
-                "${context.packageName}.fileprovider",
+                "${context.packageName}.sellprovider",
                 photoFile
             )
             photoUri?.let { uri ->
@@ -1137,7 +1137,7 @@ fun DocumentItem(doc: DocumentState, onDocumentUploaded: (String, String) -> Uni
             currentPhotoPath = photoFile.absolutePath
             photoUri = FileProvider.getUriForFile(
                 context,
-                "${context.packageName}.fileprovider",
+                "${context.packageName}.sellprovider",
                 photoFile
             )
             photoUri?.let { uri ->
