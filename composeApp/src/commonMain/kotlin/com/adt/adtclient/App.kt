@@ -74,9 +74,13 @@ import com.adt.adtclient.feature.incidentreport.presentation.CreateIncidentRepor
 import com.adt.adtclient.feature.incidentreport.presentation.CapturarEvidenciaScreen
 import com.adt.adtclient.domain.model.incidentreport.TipoMultimedia
 import com.adt.adtclient.feature.incidentreport.sync.IncidentReportSyncCoordinator
-// VehicleTrackingScreen ya no se importa acá: NavRoutes.VEHICLE_TRACKING
-// ahora muestra VehicleLocationScreen (feature/vehiclehome), que reusa el
-// mismo VehicleTrackingViewModel/mapa con un header más simple.
+// 2026-08-26: NavRoutes.VEHICLE_TRACKING había pasado a mostrar
+// VehicleLocationScreen (feature/vehiclehome, header simplificado) — se
+// revirtió a VehicleTrackingScreen porque esa versión nueva no traía nada
+// del detalle real de Traccar (pills de señal/batería/encendido, dirección,
+// resumen de viaje, detalle técnico: lat/lng, hora del fix, satélites, horas
+// de motor) ni botón de regreso. VehicleLocationScreen queda sin usar.
+import com.adt.adtclient.feature.tracking.presentation.VehicleTrackingScreen
 import com.adt.adtclient.feature.tracking.presentation.VehicleTrackingViewModel
 import com.adt.adtclient.domain.model.incidentreport.Categoria
 import com.adt.adtclient.core.platform.PendingDeepLink
@@ -916,13 +920,12 @@ fun App() {
                     }
                 }
 
-                // Ubicación (spec 3.11) — nueva pantalla (feature/vehiclehome),
-                // reusa VehicleTrackingViewModel/VehicleTrackingMapContent (mapa
-                // real en vivo) con un header simplificado; no reusa
-                // VehicleTrackingScreen (bottom sheet completo, queda orphaned).
+                // Ubicación (spec 3.11) — VehicleTrackingScreen: bottom sheet
+                // completo con detalle real de Traccar (ver comentario junto al
+                // import de arriba).
                 composable(NavRoutes.VEHICLE_TRACKING) {
                     val viewModel = koinViewModel<VehicleTrackingViewModel>()
-                    com.adt.adtclient.feature.vehiclehome.presentation.VehicleLocationScreen(viewModel = viewModel)
+                    VehicleTrackingScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
                 }
 
                 // Documentos del vehículo (spec 3.8) — nueva pantalla, reusa

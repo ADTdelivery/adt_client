@@ -40,12 +40,6 @@ kotlin {
             // IncidentReportListScreen.kt para el porqué de no meter esto en iOS).
             implementation(libs.play.services.maps)
             implementation(libs.maps.compose)
-            // Mapa GPS del vehículo (VehicleTrackingMapContent) — MapLibre
-            // Native, reemplaza a Google Maps solo en esa pantalla (piloto,
-            // ver comentario en gradle/libs.versions.toml). Las otras dos
-            // (ReportesMapaContent/UbicacionMapaEnVivo) siguen en Google Maps
-            // por ahora, de ahí que ambas libs convivan.
-            implementation(libs.maplibre.android.sdk)
             // Miniaturas de video en la evidencia de reportes — ver
             // core/media/VideoFrameDecoderRegistration.kt.
             implementation(libs.coil.video)
@@ -145,6 +139,11 @@ android {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-DEV"
             isDebuggable = true
+            // Key de Google Maps del build de dev (com.adt.adtclient.dev) — la
+            // misma que ya estaba hardcodeada en AndroidManifest.xml, ahora
+            // inyectada por manifestPlaceholder para poder tener una distinta
+            // en release (ver esa buildType, más abajo).
+            manifestPlaceholders["mapsApiKey"] = "AIzaSyAUS_qVNz_nYYSGZTLUffSTlUaL21tfeSc"
         }
         getByName("release") {
             buildConfigField("String", "BASE_URL", "\"https://api.mototaxis.com/\"")
@@ -152,6 +151,11 @@ android {
             buildConfigField("String", "APP_API_KEY", "\"${project.findProperty("app.api.key.release") ?: "changeme-mobile-api-key"}\"")
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
+            // ⚠️ 2026-08-26: placeholder — reemplazar a mano por la API key real
+            // de Google Maps para release (paquete "com.adt.adtclient", sin
+            // sufijo .dev — necesita su propia key en Google Cloud Console
+            // restringida a ese paquete + la huella SHA-1 que firme este build).
+            manifestPlaceholders["mapsApiKey"] = "AIzaSyAgniec-ORMYyi7rJJMVUfpy1mB-zVDCK4"
         }
     }
     buildFeatures {

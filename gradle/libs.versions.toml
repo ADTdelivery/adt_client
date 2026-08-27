@@ -29,23 +29,14 @@ firebaseMessaging = "24.1.0"
 # UbicacionMapaEnVivo — Android únicamente, ver esa nota en
 # IncidentReportListScreen.kt para el porqué (iOS no tiene CocoaPods/SPM
 # configurado y ya tiene bugs de compilación preexistentes sin relación con
-# esto). ⚠️ 2026-08-25: pendiente de migrar a MapLibre (ver `maplibre` abajo)
-# — VehicleTrackingMapContent ya se migró como piloto, estas dos quedan con
-# Google Maps por ahora. Borrar estas dos líneas + el API key de
-# AndroidManifest cuando se migren también.
+# esto). ⚠️ 2026-08-26: se evaluó migrar VehicleTrackingMapContent a MapLibre
+# Native (tiles gratis de OpenFreeMap) para ahorrar el costo de Google Maps,
+# pero se revirtió — en el emulador de prueba (Android 17, GPU vía ANGLE/
+# SwiftShader software) el mapa no crasheaba pero tampoco renderizaba nada
+# (pantalla en blanco, sin errores en logcat). Las tres pantallas de mapa
+# siguen en Google Maps.
 playServicesMaps = "19.1.0"
 mapsCompose = "6.4.1"
-# Mapa GPS del vehículo (VehicleTrackingMapContent) — reemplaza a Google Maps
-# Compose en esa pantalla (piloto 2026-08-25, pedido explícito del usuario:
-# "mapas opensource que sean más ligeros y rápidos"). Se evaluó MapLibre
-# Compose Multiplatform (Android+iOS con una sola implementación) pero exige
-# Kotlin 2.4.10 + Compose Multiplatform 1.12.0, y este último a su vez exige
-# AGP 9.1.0+/compileSdk 37 — una modernización de build completa que el
-# usuario decidió no encarar ahora. Se usa en cambio el SDK clásico de
-# MapLibre Native para Android (`View` + `AndroidView`, sin exigencias de
-# Kotlin/Compose/AGP más nuevas que las que ya tenía el proyecto), con tiles
-# vectoriales gratis de OpenFreeMap (sin API key, sin límite de uso).
-maplibre = "13.5.1"
 # Cámara en vivo de "Capturar evidencia" (CapturarEvidenciaScreen) — Android
 # únicamente, mismo motivo/precedente que playServicesMaps/mapsCompose arriba
 # (iOS sin CocoaPods/SPM). Un solo version.ref para las 4 libs porque son
@@ -123,7 +114,6 @@ firebase-inappmessaging-display = { group = "com.google.firebase", name = "fireb
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging", version.ref = "firebaseMessaging" }
 play-services-maps = { group = "com.google.android.gms", name = "play-services-maps", version.ref = "playServicesMaps" }
 maps-compose = { group = "com.google.maps.android", name = "maps-compose", version.ref = "mapsCompose" }
-maplibre-android-sdk = { group = "org.maplibre.gl", name = "android-sdk", version.ref = "maplibre" }
 androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
